@@ -7,7 +7,7 @@ function register(bot) {
 
   commands.stats = async (ctx) => {
     const allowed = isOwner(ctx) || (ctx.chat.type !== 'private' && (await isAdmin(ctx)));
-    if (!allowed) return ctx.reply(`${e('🚫')} Sirf admins/owner ye command use kar sakte hain.`, { parse_mode: 'HTML' });
+    if (!allowed) return ctx.reply(`${e('🚫')} This command is for admins/owner only.`, { parse_mode: 'HTML' });
 
     const s = db.getTodayStats();
     await ctx.reply(

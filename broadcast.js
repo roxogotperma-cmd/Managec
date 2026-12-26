@@ -1,5 +1,5 @@
 const db = require('./database');
-const { e } = require('./emoji.js');
+const { e, buildButton } = require('./emoji.js');
 const { isOwner } = require('./permissions');
 const stateMachine = require('./stateMachine');
 
@@ -9,13 +9,13 @@ function register(bot) {
   const commands = {};
 
   commands.bdc = async (ctx) => {
-    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Sirf owner ye command use kar sakte hain.`, { parse_mode: 'HTML' });
-    await ctx.reply(`${e('📢')} Broadcast kisko bhejna hai?`, {
+    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} This command is for the owner only.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('📢')} Who should receive this broadcast?`, {
       parse_mode: 'HTML',
       reply_markup: {
         inline_keyboard: [[
-          { text: `${e('👥')} All Users`, callback_data: 'bdc:all' },
-          { text: `${e('🎯')} Targeted Users`, callback_data: 'bdc:target' }
+          buildButton('👥', 'All Users', { callback_data: 'bdc:all' }),
+          buildButton('🎯', 'Targeted Users', { callback_data: 'bdc:target' })
         ]]
       }
     });
@@ -24,7 +24,7 @@ function register(bot) {
   bot.action('bdc:all', async (ctx) => {
     if (!isOwner(ctx)) return ctx.answerCbQuery('Owner only', { show_alert: true });
     await ctx.answerCbQuery();
-    await ctx.editMessageText(`${e('📝')} Broadcast text bhejo (sab users ko jayega):`, { parse_mode: 'HTML' });
+    await ctx.editMessageText(`${e('📝')} Send the broadcast text now (it will go to all users):`, { parse_mode: 'HTML' });
     stateMachine.setState(ctx.from.id, async (ctx2, text) => {
       stateMachine.clearState(ctx2.from.id);
       await runBroadcast(ctx2, db.allUserIds(), text);
@@ -35,16 +35,16 @@ function register(bot) {
     if (!isOwner(ctx)) return ctx.answerCbQuery('Owner only', { show_alert: true });
     await ctx.answerCbQuery();
     await ctx.editMessageText(
-      `${e('🎯')} Target user IDs bhejo (comma se separate karo agar multiple hain):\n<code>988373636</code> ya <code>585884777,88387337,7282828</code>`,
+      `${e('🎯')} Send the target user IDs (comma-separated for multiple):\n<code>988373636</code> or <code>585884777,88387337,7282828</code>`,
       { parse_mode: 'HTML' }
     );
     stateMachine.setState(ctx.from.id, async (ctx2, idsText) => {
       const ids = idsText.split(',').map((s) => s.trim()).filter((s) => /^\d+$/.test(s)).map(Number);
       if (!ids.length) {
         stateMachine.clearState(ctx2.from.id);
-        return ctx2.reply(`${e('❌')} Valid ID nahi mila, dobara /bdc try karo.`, { parse_mode: 'HTML' });
+        return ctx2.reply(`${e('❌')} No valid ID found, run /bdc again.`, { parse_mode: 'HTML' });
       }
-      await ctx2.reply(`${e('📝')} Ab broadcast text bhejo:`, { parse_mode: 'HTML' });
+      await ctx2.reply(`${e('📝')} Now send the broadcast text:`, { parse_mode: 'HTML' });
       stateMachine.setState(ctx2.from.id, async (ctx3, text) => {
         stateMachine.clearState(ctx3.from.id);
         await runBroadcast(ctx3, ids, text);
@@ -53,7 +53,7 @@ function register(bot) {
   });
 
   async function runBroadcast(ctx, userIds, text) {
-    await ctx.reply(`${e('⏳')} Broadcast shuru ho raha hai (${userIds.length} users)...`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('⏳')} Starting broadcast (${userIds.length} users)...`, { parse_mode: 'HTML' });
     let sent = 0, failed = 0;
     for (const id of userIds) {
       try {

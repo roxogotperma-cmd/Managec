@@ -4,16 +4,30 @@ const db = require('./database');
 const { backupNow, restoreOnBoot, startBackupLoop } = require('./backup');
 const { createBotInstance } = require('./botFactory');
 
-const runningClones = new Map(); // token -> bot instance
+const registry = {}; // token -> running Telegraf bot instance (main + every clone)
+const getRegistry = () => registry;
 
 async function launchClone(token, ownerId) {
-  if (runningClones.has(token)) return;
-  const bot = createBotInstance(token, launchClone);
+  if (registry[token]) return;
+  const bot = createBotInstance(token, ownerId, {
+    launchCloneFn: launchClone,
+    terminateCloneFn: stopClone,
+    getRegistry,
+    isMainBot: false
+  });
   await bot.launch();
-  runningClones.set(token, bot);
+  registry[token] = bot;
   const me = await bot.telegram.getMe();
   console.log(`[clone] launched @${me.username} for owner ${ownerId}`);
   return me.username;
+}
+
+async function stopClone(token) {
+  const bot = registry[token];
+  if (!bot) return;
+  try { bot.stop('terminated'); } catch { /* ignore */ }
+  delete registry[token];
+  console.log(`[clone] terminated token ending in ...${token.slice(-6)}`);
 }
 
 (async () => {
@@ -33,11 +47,17 @@ async function launchClone(token, ownerId) {
   await restoreOnBoot(bootTelegram);
 
   // --- start main bot ---
-  const mainBot = createBotInstance(config.BOT_TOKEN, launchClone);
+  const mainBot = createBotInstance(config.BOT_TOKEN, config.OWNER_ID, {
+    launchCloneFn: launchClone,
+    terminateCloneFn: stopClone,
+    getRegistry,
+    isMainBot: true
+  });
   await mainBot.launch();
+  registry[config.BOT_TOKEN] = mainBot;
   console.log('[main] bot launched');
 
-  // --- relaunch any previously-created clone bots ---
+  // --- relaunch any previously-approved clone bots ---
   for (const row of db.allClones()) {
     try {
       await launchClone(row.token, row.owner_id);

@@ -2,7 +2,7 @@ const db = require('./database');
 const { isAdmin, isOwner } = require('./permissions');
 const { resolveTarget } = require('./resolveTarget');
 const { parseDurationReason, untilDateFromDuration, humanizeDuration, htmlEscape } = require('./parse');
-const { e } = require('./emoji.js');
+const { e, buildButton } = require('./emoji.js');
 
 const UNMUTED_PERMS = {
   can_send_messages: true, can_send_audios: true, can_send_documents: true, can_send_photos: true,
@@ -25,16 +25,16 @@ function register(bot, botUsernameGetter) {
 
   commands.ban = async (ctx, args) => {
     if (ctx.chat.type === 'private') return;
-    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} Sirf admins ye command use kar sakte hain.`, { parse_mode: 'HTML' });
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, rest, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} User specify karo — reply karke ya @username/ID dekar.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
 
     const { duration, reason } = parseDurationReason(rest);
     const untilDate = untilDateFromDuration(duration);
     try {
       await ctx.telegram.banChatMember(ctx.chat.id, target.id, { until_date: untilDate });
     } catch (err) {
-      return ctx.reply(`${e('❌')} Ban nahi ho paya: ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('❌')} Could not ban: ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
     }
 
     const durText = humanizeDuration(duration);
@@ -44,11 +44,10 @@ function register(bot, botUsernameGetter) {
       {
         parse_mode: 'HTML',
         reply_markup: {
-          inline_keyboard: [[
-            { text: `${e('✅')} Unban`, callback_data: `unban:${target.id}` }
-          ], [
-            { text: `${e('📨')} Appeal`, url: appealUrl(botUsernameGetter(), ctx.chat.id, 'ban', target.id) }
-          ]]
+          inline_keyboard: [
+            [buildButton('✅', 'Unban', { callback_data: `unban:${target.id}` })],
+            [buildButton('📨', 'Appeal', { url: appealUrl(botUsernameGetter(), ctx.chat.id, 'ban', target.id) })]
+          ]
         }
       }
     );
@@ -56,16 +55,16 @@ function register(bot, botUsernameGetter) {
 
   commands.mute = async (ctx, args) => {
     if (ctx.chat.type === 'private') return;
-    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} Sirf admins ye command use kar sakte hain.`, { parse_mode: 'HTML' });
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, rest, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} User specify karo — reply karke ya @username/ID dekar.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
 
     const { duration, reason } = parseDurationReason(rest);
     const untilDate = untilDateFromDuration(duration);
     try {
       await ctx.telegram.restrictChatMember(ctx.chat.id, target.id, { permissions: MUTED_PERMS, until_date: untilDate });
     } catch (err) {
-      return ctx.reply(`${e('❌')} Mute nahi ho paya: ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('❌')} Could not mute: ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
     }
 
     const durText = humanizeDuration(duration);
@@ -75,11 +74,10 @@ function register(bot, botUsernameGetter) {
       {
         parse_mode: 'HTML',
         reply_markup: {
-          inline_keyboard: [[
-            { text: `${e('🔊')} Unmute`, callback_data: `unmute:${target.id}` }
-          ], [
-            { text: `${e('📨')} Appeal`, url: appealUrl(botUsernameGetter(), ctx.chat.id, 'mute', target.id) }
-          ]]
+          inline_keyboard: [
+            [buildButton('🔊', 'Unmute', { callback_data: `unmute:${target.id}` })],
+            [buildButton('📨', 'Appeal', { url: appealUrl(botUsernameGetter(), ctx.chat.id, 'mute', target.id) })]
+          ]
         }
       }
     );
@@ -87,16 +85,16 @@ function register(bot, botUsernameGetter) {
 
   commands.kick = async (ctx, args) => {
     if (ctx.chat.type === 'private') return;
-    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} Sirf admins ye command use kar sakte hain.`, { parse_mode: 'HTML' });
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} User specify karo — reply karke ya @username/ID dekar.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
     try {
       await ctx.telegram.banChatMember(ctx.chat.id, target.id);
       await ctx.telegram.unbanChatMember(ctx.chat.id, target.id, { only_if_banned: true });
     } catch (err) {
-      return ctx.reply(`${e('❌')} Kick nahi ho paya: ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('❌')} Could not kick: ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
     }
-    await ctx.reply(`${e('👢')} ${mention(target)} group se kick kar diya gaya.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('👢')} ${mention(target)} has been removed from the group.`, { parse_mode: 'HTML' });
   };
 
   commands.kickme = async (ctx) => {
@@ -104,39 +102,39 @@ function register(bot, botUsernameGetter) {
     try {
       await ctx.telegram.banChatMember(ctx.chat.id, ctx.from.id);
       await ctx.telegram.unbanChatMember(ctx.chat.id, ctx.from.id, { only_if_banned: true });
-      await ctx.reply(`${e('👋')} Theek hai, phir milenge!`, { parse_mode: 'HTML' });
+      await ctx.reply(`${e('👋')} Alright, see you around!`, { parse_mode: 'HTML' });
     } catch (err) {
       await ctx.reply(`${e('❌')} ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
     }
   };
 
   commands.gban = async (ctx, args) => {
-    if (!(await isOwner(ctx)) && !(await isAdmin(ctx))) {
-      return ctx.reply(`${e('🚫')} Sirf admins ye command use kar sakte hain.`, { parse_mode: 'HTML' });
+    if (!isOwner(ctx) && !(await isAdmin(ctx))) {
+      return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     }
     const { target, rest, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} User specify karo — reply karke ya @username/ID dekar.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
     const { reason } = parseDurationReason(rest);
     db.addGban(target.id, reason, ctx.from.id);
     if (ctx.chat.type !== 'private') {
-      try { await ctx.telegram.banChatMember(ctx.chat.id, target.id); } catch {}
+      try { await ctx.telegram.banChatMember(ctx.chat.id, target.id); } catch { /* ignore */ }
     }
-    await ctx.reply(`${e('🌍')} ${mention(target)} ko globally ban kar diya gaya.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('🌍')} ${mention(target)} has been globally banned.`, { parse_mode: 'HTML' });
   };
 
   commands.ungban = async (ctx, args) => {
-    if (!(await isOwner(ctx))) return ctx.reply(`${e('🚫')} Sirf owner.`, { parse_mode: 'HTML' });
+    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Owner only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} User specify karo.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user.`, { parse_mode: 'HTML' });
     db.removeGban(target.id);
-    await ctx.reply(`${e('✅')} Global ban hata diya gaya.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('✅')} Global ban removed.`, { parse_mode: 'HTML' });
   };
 
   commands.promote = async (ctx, args) => {
     if (ctx.chat.type === 'private') return;
-    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} Sirf admins ye command use kar sakte hain.`, { parse_mode: 'HTML' });
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} User specify karo — reply karke ya @username/ID dekar.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
     try {
       await ctx.telegram.promoteChatMember(ctx.chat.id, target.id, {
         can_change_info: false, can_delete_messages: true, can_invite_users: true,
@@ -145,14 +143,14 @@ function register(bot, botUsernameGetter) {
     } catch (err) {
       return ctx.reply(`${e('❌')} ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
     }
-    await ctx.reply(`${e('👑')} ${mention(target)} ab admin hai.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('👑')} ${mention(target)} is now an admin.`, { parse_mode: 'HTML' });
   };
 
   commands.demote = async (ctx, args) => {
     if (ctx.chat.type === 'private') return;
-    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} Sirf admins ye command use kar sakte hain.`, { parse_mode: 'HTML' });
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} User specify karo — reply karke ya @username/ID dekar.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
     try {
       await ctx.telegram.promoteChatMember(ctx.chat.id, target.id, {
         can_change_info: false, can_delete_messages: false, can_invite_users: false,
@@ -161,7 +159,29 @@ function register(bot, botUsernameGetter) {
     } catch (err) {
       return ctx.reply(`${e('❌')} ${htmlEscape(err.description || err.message)}`, { parse_mode: 'HTML' });
     }
-    await ctx.reply(`${e('📉')} ${mention(target)} ko demote kar diya gaya.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('📉')} ${mention(target)} has been demoted.`, { parse_mode: 'HTML' });
+  };
+
+  // ---- Approve / Unapprove: exempts a user from auto-filters (links, force-join) in this chat ----
+  commands.approve = async (ctx, args) => {
+    if (ctx.chat.type === 'private') return;
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
+    const { target, error } = await resolveTarget(ctx, args);
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    db.approveUser(ctx.chat.id, target.id);
+    await ctx.reply(
+      `${e('✅')} <b>User Approved</b>\n${mention(target)} is now exempt from the links filter and force-join check in this group.`,
+      { parse_mode: 'HTML' }
+    );
+  };
+
+  commands.unapprove = async (ctx, args) => {
+    if (ctx.chat.type === 'private') return;
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
+    const { target, error } = await resolveTarget(ctx, args);
+    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    db.unapproveUser(ctx.chat.id, target.id);
+    await ctx.reply(`${e('✅')} ${mention(target)}'s approval has been removed.`, { parse_mode: 'HTML' });
   };
 
   // ---- callback buttons ----
@@ -170,8 +190,8 @@ function register(bot, botUsernameGetter) {
     const userId = ctx.match[1];
     try {
       await ctx.telegram.unbanChatMember(ctx.chat.id, userId, { only_if_banned: true });
-      await ctx.answerCbQuery('Unbanned ✅');
-      await ctx.editMessageReplyMarkup({ inline_keyboard: [[{ text: `${e('✅')} Unbanned`, callback_data: 'noop' }]] });
+      await ctx.answerCbQuery('Unbanned');
+      await ctx.editMessageReplyMarkup({ inline_keyboard: [[buildButton('✅', 'Unbanned', { callback_data: 'noop' })]] });
     } catch (err) {
       await ctx.answerCbQuery('Failed: ' + (err.description || err.message), { show_alert: true });
     }
@@ -182,8 +202,8 @@ function register(bot, botUsernameGetter) {
     const userId = ctx.match[1];
     try {
       await ctx.telegram.restrictChatMember(ctx.chat.id, userId, { permissions: UNMUTED_PERMS });
-      await ctx.answerCbQuery('Unmuted 🔊');
-      await ctx.editMessageReplyMarkup({ inline_keyboard: [[{ text: `${e('🔊')} Unmuted`, callback_data: 'noop' }]] });
+      await ctx.answerCbQuery('Unmuted');
+      await ctx.editMessageReplyMarkup({ inline_keyboard: [[buildButton('🔊', 'Unmuted', { callback_data: 'noop' })]] });
     } catch (err) {
       await ctx.answerCbQuery('Failed: ' + (err.description || err.message), { show_alert: true });
     }

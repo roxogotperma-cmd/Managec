@@ -26,7 +26,10 @@ CREATE TABLE IF NOT EXISTS chats (
   force_join_enabled INTEGER DEFAULT 0,
   force_join_last_alert INTEGER DEFAULT 0,
   links_mode TEXT DEFAULT 'on',
-  locked INTEGER DEFAULT 0
+  locked INTEGER DEFAULT 0,
+  max_warns INTEGER DEFAULT 3,
+  welcome_text TEXT,
+  antiflood_limit INTEGER DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS gbans (
@@ -66,7 +69,58 @@ CREATE TABLE IF NOT EXISTS approved_users (
   user_id INTEGER,
   PRIMARY KEY (chat_id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS warnings (
+  chat_id INTEGER,
+  user_id INTEGER,
+  count INTEGER DEFAULT 0,
+  PRIMARY KEY (chat_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS filters (
+  chat_id INTEGER,
+  keyword TEXT,
+  type TEXT,
+  text TEXT,
+  file_id TEXT,
+  PRIMARY KEY (chat_id, keyword)
+);
+
+CREATE TABLE IF NOT EXISTS verifications (
+  chat_id INTEGER,
+  user_id INTEGER,
+  code TEXT,
+  verified INTEGER DEFAULT 0,
+  created_at INTEGER,
+  PRIMARY KEY (chat_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS clone_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT,
+  owner_id INTEGER,
+  bot_username TEXT,
+  name TEXT,
+  requested_by INTEGER,
+  status TEXT DEFAULT 'pending',
+  created_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS bot_chats (
+  token TEXT,
+  chat_id INTEGER,
+  title TEXT,
+  PRIMARY KEY (token, chat_id)
+);
 `);
+
+// Defensive migrations for chats DBs restored from before these columns existed.
+function tryAlter(sql) {
+  try { db.exec(sql); } catch { /* column already exists */ }
+}
+tryAlter(`ALTER TABLE chats ADD COLUMN max_warns INTEGER DEFAULT 3`);
+tryAlter(`ALTER TABLE chats ADD COLUMN welcome_text TEXT`);
+tryAlter(`ALTER TABLE chats ADD COLUMN antiflood_limit INTEGER DEFAULT 0`);
 
 // ---------- users ----------
 const upsertUserStmt = db.prepare(`
@@ -114,6 +168,8 @@ function removeUserData(userId) {
   db.prepare('DELETE FROM users WHERE id = ?').run(userId);
   db.prepare('DELETE FROM gbans WHERE user_id = ?').run(userId);
   db.prepare('DELETE FROM approved_users WHERE user_id = ?').run(userId);
+  db.prepare('DELETE FROM warnings WHERE user_id = ?').run(userId);
+  db.prepare('DELETE FROM verifications WHERE user_id = ?').run(userId);
 }
 
 // ---------- chats ----------
@@ -139,6 +195,18 @@ function setLinksMode(chatId, mode) {
 function setLocked(chatId, val) {
   ensureChat(chatId);
   db.prepare('UPDATE chats SET locked = ? WHERE id = ?').run(val ? 1 : 0, chatId);
+}
+function setMaxWarns(chatId, n) {
+  ensureChat(chatId);
+  db.prepare('UPDATE chats SET max_warns = ? WHERE id = ?').run(n, chatId);
+}
+function setWelcomeText(chatId, text) {
+  ensureChat(chatId);
+  db.prepare('UPDATE chats SET welcome_text = ? WHERE id = ?').run(text, chatId);
+}
+function setAntiflood(chatId, n) {
+  ensureChat(chatId);
+  db.prepare('UPDATE chats SET antiflood_limit = ? WHERE id = ?').run(n, chatId);
 }
 
 // ---------- gbans ----------
@@ -166,6 +234,50 @@ function isApproved(chatId, userId) {
   return !!db.prepare('SELECT 1 FROM approved_users WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
 }
 
+// ---------- warnings ----------
+function incrementWarn(chatId, userId) {
+  db.prepare(`INSERT INTO warnings (chat_id, user_id, count) VALUES (?, ?, 1)
+              ON CONFLICT(chat_id, user_id) DO UPDATE SET count = count + 1`).run(chatId, userId);
+  return db.prepare('SELECT count FROM warnings WHERE chat_id = ? AND user_id = ?').get(chatId, userId).count;
+}
+function resetWarn(chatId, userId) {
+  db.prepare('DELETE FROM warnings WHERE chat_id = ? AND user_id = ?').run(chatId, userId);
+}
+function getWarnCount(chatId, userId) {
+  const row = db.prepare('SELECT count FROM warnings WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
+  return row ? row.count : 0;
+}
+
+// ---------- filters (Rose-style auto-reply) ----------
+function addFilter(chatId, keyword, type, text, fileId) {
+  db.prepare(`INSERT INTO filters (chat_id, keyword, type, text, file_id) VALUES (?, ?, ?, ?, ?)
+              ON CONFLICT(chat_id, keyword) DO UPDATE SET type=excluded.type, text=excluded.text, file_id=excluded.file_id`)
+    .run(chatId, keyword.toLowerCase(), type, text || null, fileId || null);
+}
+function removeFilter(chatId, keyword) {
+  const info = db.prepare('DELETE FROM filters WHERE chat_id = ? AND keyword = ?').run(chatId, keyword.toLowerCase());
+  return info.changes > 0;
+}
+function getFilter(chatId, keyword) {
+  return db.prepare('SELECT * FROM filters WHERE chat_id = ? AND keyword = ?').get(chatId, keyword.toLowerCase());
+}
+function listFilters(chatId) {
+  return db.prepare('SELECT keyword FROM filters WHERE chat_id = ? ORDER BY keyword').all(chatId).map(r => r.keyword);
+}
+
+// ---------- verification (new-member captcha) ----------
+function createVerification(chatId, userId, code) {
+  db.prepare(`INSERT INTO verifications (chat_id, user_id, code, verified, created_at) VALUES (?, ?, ?, 0, ?)
+              ON CONFLICT(chat_id, user_id) DO UPDATE SET code=excluded.code, verified=0, created_at=excluded.created_at`)
+    .run(chatId, userId, code, Math.floor(Date.now() / 1000));
+}
+function getLatestPendingVerification(userId) {
+  return db.prepare(`SELECT * FROM verifications WHERE user_id = ? AND verified = 0 ORDER BY created_at DESC LIMIT 1`).get(userId);
+}
+function markVerified(chatId, userId) {
+  db.prepare('UPDATE verifications SET verified = 1 WHERE chat_id = ? AND user_id = ?').run(chatId, userId);
+}
+
 // ---------- resolved entities cache (for links filter) ----------
 function cacheEntityType(username, type) {
   const clean = username.replace('@', '').toLowerCase();
@@ -181,17 +293,49 @@ function getCachedEntity(username, maxAgeSec = 86400) {
   return row.type;
 }
 
-// ---------- clones ----------
+// ---------- clones (active, approved + launched) ----------
 function addClone(token, ownerId, botUsername, name) {
   db.prepare(`INSERT INTO clones (token, owner_id, bot_username, name, created_at, active)
               VALUES (?, ?, ?, ?, ?, 1)`)
     .run(token, ownerId, botUsername, name, Math.floor(Date.now() / 1000));
 }
 function removeClone(token) {
-  db.prepare('DELETE FROM clones WHERE token = ?').run(token);
+  db.prepare('UPDATE clones SET active = 0 WHERE token = ?').run(token);
 }
 function allClones() {
   return db.prepare('SELECT * FROM clones WHERE active = 1').all();
+}
+function getClone(token) {
+  return db.prepare('SELECT * FROM clones WHERE token = ?').get(token);
+}
+
+// ---------- clone requests (pending master approval) ----------
+function addCloneRequest(token, ownerId, botUsername, name, requestedBy) {
+  const info = db.prepare(`INSERT INTO clone_requests (token, owner_id, bot_username, name, requested_by, status, created_at)
+              VALUES (?, ?, ?, ?, ?, 'pending', ?)`)
+    .run(token, ownerId, botUsername, name, requestedBy, Math.floor(Date.now() / 1000));
+  return info.lastInsertRowid;
+}
+function getCloneRequest(id) {
+  return db.prepare('SELECT * FROM clone_requests WHERE id = ?').get(id);
+}
+function setCloneRequestStatus(id, status) {
+  db.prepare('UPDATE clone_requests SET status = ? WHERE id = ?').run(status, id);
+}
+
+// ---------- bot_chats (which groups each bot token is active in) ----------
+function upsertBotChat(token, chatId, title) {
+  db.prepare(`INSERT INTO bot_chats (token, chat_id, title) VALUES (?, ?, ?)
+              ON CONFLICT(token, chat_id) DO UPDATE SET title=excluded.title`).run(token, chatId, title || '');
+}
+function removeBotChat(token, chatId) {
+  db.prepare('DELETE FROM bot_chats WHERE token = ? AND chat_id = ?').run(token, chatId);
+}
+function getChatsForToken(token) {
+  return db.prepare('SELECT chat_id, title FROM bot_chats WHERE token = ?').all(token);
+}
+function getAllBotChats() {
+  return db.prepare('SELECT token, chat_id, title FROM bot_chats').all();
 }
 
 // ---------- stats ----------
@@ -225,9 +369,15 @@ module.exports = {
   raw: db,
   upsertUser, findUserByUsername, getUserById, allUserIds, setBotBanned, isBotBanned, removeUserData,
   ensureChat, getChatRow, setForceJoin, setForceJoinAlertTime, setLinksMode, setLocked,
+  setMaxWarns, setWelcomeText, setAntiflood,
   addGban, removeGban, isGbanned,
   approveUser, unapproveUser, isApproved,
+  incrementWarn, resetWarn, getWarnCount,
+  addFilter, removeFilter, getFilter, listFilters,
+  createVerification, getLatestPendingVerification, markVerified,
   cacheEntityType, getCachedEntity,
-  addClone, removeClone, allClones,
+  addClone, removeClone, allClones, getClone,
+  addCloneRequest, getCloneRequest, setCloneRequestStatus,
+  upsertBotChat, removeBotChat, getChatsForToken, getAllBotChats,
   bumpMsgStat, bumpBroadcastStat, getTodayStats
 };

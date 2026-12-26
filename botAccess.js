@@ -11,27 +11,27 @@ function register(bot) {
   const commands = {};
 
   commands.botban = async (ctx, args) => {
-    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Sirf owner.`, { parse_mode: 'HTML' });
+    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Owner only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error || !target) return ctx.reply(`${e('⚠️')} User ID ya @username do.`, { parse_mode: 'HTML' });
+    if (error || !target) return ctx.reply(`${e('⚠️')} Provide a user ID or @username.`, { parse_mode: 'HTML' });
     db.setBotBanned(target.id, true);
-    await ctx.reply(`${e('🚫')} User <code>${target.id}</code> ab bot use nahi kar sakta.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('🚫')} User <code>${target.id}</code> can no longer use this bot.`, { parse_mode: 'HTML' });
   };
 
   commands.botunban = async (ctx, args) => {
-    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Sirf owner.`, { parse_mode: 'HTML' });
+    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Owner only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error || !target) return ctx.reply(`${e('⚠️')} User ID ya @username do.`, { parse_mode: 'HTML' });
+    if (error || !target) return ctx.reply(`${e('⚠️')} Provide a user ID or @username.`, { parse_mode: 'HTML' });
     db.setBotBanned(target.id, false);
-    await ctx.reply(`${e('✅')} User <code>${target.id}</code> wapas bot use kar sakta hai.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('✅')} User <code>${target.id}</code> can use this bot again.`, { parse_mode: 'HTML' });
   };
 
   commands.remove = async (ctx, args) => {
-    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Sirf owner.`, { parse_mode: 'HTML' });
+    if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Owner only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error || !target) return ctx.reply(`${e('⚠️')} User ID ya @username do.`, { parse_mode: 'HTML' });
+    if (error || !target) return ctx.reply(`${e('⚠️')} Provide a user ID or @username.`, { parse_mode: 'HTML' });
     db.removeUserData(target.id);
-    await ctx.reply(`${e('🗑️')} User <code>${target.id}</code> ka saara data remove kar diya gaya.`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('🗑️')} All data for user <code>${target.id}</code> has been removed.`, { parse_mode: 'HTML' });
   };
 
   // Global gate: blocks bot-banned users everywhere this bot is used.
@@ -39,7 +39,7 @@ function register(bot) {
     if (!ctx.from) return next();
     if (db.isBotBanned(ctx.from.id)) {
       if (ctx.chat && ctx.chat.type === 'private') {
-        await ctx.reply(`${e('🚫')} <b>Banned Account</b>\nAap is bot ko use nahi kar sakte.`, { parse_mode: 'HTML' });
+        await ctx.reply(`${e('🚫')} <b>Banned Account</b>\nYou are not allowed to use this bot.`, { parse_mode: 'HTML' });
       }
       return; // swallow the update
     }

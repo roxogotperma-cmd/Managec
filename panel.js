@@ -1,5 +1,6 @@
 const { e, buildButton } = require('./emoji.js');
 const { handleAppealDeepLink } = require('./appeal');
+const { handleVerifyDeepLink } = require('./welcome');
 
 function register(bot) {
   const commands = {};
@@ -11,6 +12,13 @@ function register(bot) {
     if (payload.startsWith('appeal_')) {
       const handled = await handleAppealDeepLink(ctx, payload);
       if (handled) return;
+    }
+    if (payload.startsWith('verify_')) {
+      const chatId = Number(payload.slice('verify_'.length));
+      if (!Number.isNaN(chatId)) {
+        const handled = await handleVerifyDeepLink(ctx, chatId);
+        if (handled) return;
+      }
     }
 
     await ctx.reply(

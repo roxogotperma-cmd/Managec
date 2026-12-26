@@ -106,14 +106,16 @@ function iconId(char) {
 }
 
 /**
- * Builds a safe inline keyboard button: plain emoji + label as text,
- * and the premium icon (if available) on its own dedicated field.
- * Telegram silently falls back to the plain emoji if the bot owner
- * doesn't have Premium, so this is always safe to use.
+ * Builds a safe inline keyboard button.
+ * If a premium icon is available, it goes ONLY in icon_custom_emoji_id and
+ * the text is just the label (Telegram prepends the icon automatically -
+ * putting the plain emoji in the text too would show it twice).
+ * If no premium icon is available, the plain emoji is prefixed in the text
+ * instead, so the button still looks right without Premium.
  */
 function buildButton(char, label, rest) {
   const icon = iconId(char);
-  const btn = Object.assign({ text: `${char} ${label}` }, rest);
+  const btn = Object.assign({ text: icon ? label : `${char} ${label}` }, rest);
   if (icon) btn.icon_custom_emoji_id = icon;
   return btn;
 }

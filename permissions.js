@@ -1,7 +1,17 @@
 const config = require('./config');
 
+/**
+ * True if the sender is either:
+ *  - the master bot owner (config.OWNER_ID), across EVERY bot instance, or
+ *  - the person who created THIS specific bot instance (ctx.instanceOwnerId,
+ *    set via bot.context in botFactory.js).
+ * This lets the master and a clone's own creator manage a group through
+ * their bot even if they aren't formally a Telegram admin there.
+ */
 function isOwner(ctx) {
-  return String(ctx.from.id) === config.OWNER_ID;
+  if (String(ctx.from.id) === config.OWNER_ID) return true;
+  if (ctx.instanceOwnerId && String(ctx.from.id) === String(ctx.instanceOwnerId)) return true;
+  return false;
 }
 
 async function isAdmin(ctx) {

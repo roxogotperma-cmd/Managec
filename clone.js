@@ -1,6 +1,6 @@
 const { Telegraf } = require('telegraf');
 const db = require('./database');
-const { e } = require('./emoji.js');
+const { e, buildButton } = require('./emoji.js');
 const stateMachine = require('./stateMachine');
 
 /**
@@ -19,16 +19,16 @@ function register(bot, launchCloneFn) {
   });
 
   async function startCloneWizard(ctx) {
-    await ctx.reply(`${e('🤖')} Chalo apna khud ka Group Manager bot banate hain.\n${e('📝')} Sabse pehle, bot ka <b>naam</b> batao:`, { parse_mode: 'HTML' });
+    await ctx.reply(`${e('🤖')} Let's set up your own Group Manager bot.\n${e('📝')} First, what should it be called?`, { parse_mode: 'HTML' });
     stateMachine.setState(ctx.from.id, async (ctx2, name) => {
       stateMachine.clearState(ctx2.from.id);
-      await ctx2.reply(`${e('🔤')} Theek hai. Ab bot ka <b>@username</b> batao (jo BotFather ne diya):`, { parse_mode: 'HTML' });
+      await ctx2.reply(`${e('🔤')} Got it. Now send its <b>@username</b> (the one BotFather gave you):`, { parse_mode: 'HTML' });
       stateMachine.setState(ctx2.from.id, async (ctx3, username) => {
         stateMachine.clearState(ctx3.from.id);
-        await ctx3.reply(`${e('🔗')} Ab BotFather se mila <b>bot token</b> bhejo:`, { parse_mode: 'HTML' });
+        await ctx3.reply(`${e('🔗')} Now send the <b>bot token</b> from BotFather:`, { parse_mode: 'HTML' });
         stateMachine.setState(ctx3.from.id, async (ctx4, token) => {
           stateMachine.clearState(ctx4.from.id);
-          await ctx4.reply(`${e('👤')} Aakhri cheez — <b>Owner Telegram ID</b> batao (jo iss bot ka boss hoga):`, { parse_mode: 'HTML' });
+          await ctx4.reply(`${e('👤')} Last thing — the <b>owner's Telegram ID</b> (who will control this bot):`, { parse_mode: 'HTML' });
           stateMachine.setState(ctx4.from.id, async (ctx5, ownerIdText) => {
             stateMachine.clearState(ctx5.from.id);
             await finalizeClone(ctx5, { name, username: username.replace('@', ''), token: token.trim(), ownerId: ownerIdText.trim() });
@@ -40,10 +40,10 @@ function register(bot, launchCloneFn) {
 
   async function finalizeClone(ctx, data) {
     if (!/^\d+:[\w-]+$/.test(data.token)) {
-      return ctx.reply(`${e('❌')} Token galat lag raha hai, /createbot se dobara try karo.`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('❌')} That doesn't look like a valid token. Run /createbot to try again.`, { parse_mode: 'HTML' });
     }
     if (!/^\d+$/.test(data.ownerId)) {
-      return ctx.reply(`${e('❌')} Owner ID numeric honi chahiye, /createbot se dobara try karo.`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('❌')} The owner ID must be numeric. Run /createbot to try again.`, { parse_mode: 'HTML' });
     }
 
     const testBot = new Telegraf(data.token);
@@ -51,21 +51,21 @@ function register(bot, launchCloneFn) {
     try {
       me = await testBot.telegram.getMe();
     } catch {
-      return ctx.reply(`${e('❌')} Ye token valid nahi hai, check karke /createbot se dobara try karo.`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('❌')} That token isn't valid. Double-check it and run /createbot again.`, { parse_mode: 'HTML' });
     }
 
     try {
       db.addClone(data.token, Number(data.ownerId), me.username, data.name);
       await launchCloneFn(data.token, Number(data.ownerId));
     } catch (err) {
-      return ctx.reply(`${e('❌')} Bot start nahi ho paya: ${err.message}`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('❌')} Couldn't start the bot: ${err.message}`, { parse_mode: 'HTML' });
     }
 
     await ctx.reply(
-      `${e('✅')} <b>${data.name}</b> ban gaya!\n${e('🤖')} @${me.username}\nAb usko apne group mein admin bana ke add kar do.`,
+      `${e('✅')} <b>${data.name}</b> is live!\n${e('🤖')} @${me.username}\nAdd it to your group and promote it to admin.`,
       {
         parse_mode: 'HTML',
-        reply_markup: { inline_keyboard: [[{ text: `${e('➕')} Add to Group`, url: `https://t.me/${me.username}?startgroup=true` }]] }
+        reply_markup: { inline_keyboard: [[buildButton('➕', 'Add to Group', { url: `https://t.me/${me.username}?startgroup=true` })]] }
       }
     );
   }

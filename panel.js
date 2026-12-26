@@ -1,4 +1,4 @@
-const { e } = require('./emoji.js');
+const { e, buildButton } = require('./emoji.js');
 const { handleAppealDeepLink } = require('./appeal');
 
 function register(bot) {
@@ -14,12 +14,12 @@ function register(bot) {
     }
 
     await ctx.reply(
-      `${e('👋')} Namaste ${ctx.from.first_name}!\n${e('🛡️')} Main ek Group Manager bot hoon — moderation, force-join, link filter aur bohot kuch.`,
+      `${e('👋')} Hello ${ctx.from.first_name}!\n${e('🛡️')} I'm a Group Manager bot — moderation, force-join, link filtering, and more.`,
       {
         parse_mode: 'HTML',
         reply_markup: {
           inline_keyboard: [
-            [{ text: `${e('🤖')} Create Your Own Group Manager Bot`, callback_data: 'clone:create' }]
+            [buildButton('🤖', 'Create Your Own Group Manager Bot', { callback_data: 'clone:create' })]
           ]
         }
       }

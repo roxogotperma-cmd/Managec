@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS chats (
   title TEXT,
   force_join_target TEXT,
   force_join_enabled INTEGER DEFAULT 0,
+  force_join_last_alert INTEGER DEFAULT 0,
   links_mode TEXT DEFAULT 'on',
   locked INTEGER DEFAULT 0
 );
@@ -58,6 +59,12 @@ CREATE TABLE IF NOT EXISTS broadcast_log (
 CREATE TABLE IF NOT EXISTS msg_stats (
   date TEXT PRIMARY KEY,
   count INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS approved_users (
+  chat_id INTEGER,
+  user_id INTEGER,
+  PRIMARY KEY (chat_id, user_id)
 );
 `);
 
@@ -106,6 +113,7 @@ function isBotBanned(userId) {
 function removeUserData(userId) {
   db.prepare('DELETE FROM users WHERE id = ?').run(userId);
   db.prepare('DELETE FROM gbans WHERE user_id = ?').run(userId);
+  db.prepare('DELETE FROM approved_users WHERE user_id = ?').run(userId);
 }
 
 // ---------- chats ----------
@@ -120,6 +128,9 @@ function setForceJoin(chatId, target, enabled) {
   ensureChat(chatId);
   db.prepare('UPDATE chats SET force_join_target = ?, force_join_enabled = ? WHERE id = ?')
     .run(target, enabled ? 1 : 0, chatId);
+}
+function setForceJoinAlertTime(chatId, ts) {
+  db.prepare('UPDATE chats SET force_join_last_alert = ? WHERE id = ?').run(ts, chatId);
 }
 function setLinksMode(chatId, mode) {
   ensureChat(chatId);
@@ -141,6 +152,18 @@ function removeGban(userId) {
 }
 function isGbanned(userId) {
   return !!db.prepare('SELECT 1 FROM gbans WHERE user_id = ?').get(userId);
+}
+
+// ---------- approved users (exempt from filters/restrictions in a chat) ----------
+function approveUser(chatId, userId) {
+  db.prepare(`INSERT INTO approved_users (chat_id, user_id) VALUES (?, ?)
+              ON CONFLICT(chat_id, user_id) DO NOTHING`).run(chatId, userId);
+}
+function unapproveUser(chatId, userId) {
+  db.prepare('DELETE FROM approved_users WHERE chat_id = ? AND user_id = ?').run(chatId, userId);
+}
+function isApproved(chatId, userId) {
+  return !!db.prepare('SELECT 1 FROM approved_users WHERE chat_id = ? AND user_id = ?').get(chatId, userId);
 }
 
 // ---------- resolved entities cache (for links filter) ----------
@@ -201,8 +224,9 @@ function getTodayStats() {
 module.exports = {
   raw: db,
   upsertUser, findUserByUsername, getUserById, allUserIds, setBotBanned, isBotBanned, removeUserData,
-  ensureChat, getChatRow, setForceJoin, setLinksMode, setLocked,
+  ensureChat, getChatRow, setForceJoin, setForceJoinAlertTime, setLinksMode, setLocked,
   addGban, removeGban, isGbanned,
+  approveUser, unapproveUser, isApproved,
   cacheEntityType, getCachedEntity,
   addClone, removeClone, allClones,
   bumpMsgStat, bumpBroadcastStat, getTodayStats

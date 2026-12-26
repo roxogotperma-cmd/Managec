@@ -6,10 +6,15 @@ function register(bot) {
 
   commands.id = async (ctx, args) => {
     const arg = (args || '').trim();
+    const replied = ctx.message.reply_to_message;
 
     if (!arg) {
       let text = `${e('🆔')} Your ID: <code>${ctx.from.id}</code>`;
       if (ctx.chat.type !== 'private') text += `\n${e('👥')} Chat ID: <code>${ctx.chat.id}</code>`;
+      if (replied) {
+        const ru = replied.from;
+        text += `\n${e('👤')} Replied user: ${ru.first_name || '-'}\n${e('🆔')} Replied user ID: <code>${ru.id}</code>`;
+      }
       return ctx.reply(text, { parse_mode: 'HTML' });
     }
 
@@ -21,7 +26,7 @@ function register(bot) {
     }
 
     if (!target) {
-      return ctx.reply(`${e('⚠️')} Is user ka ID nahi mila (bot ne abhi tak inka message nahi dekha).`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('⚠️')} Could not find that user's ID (I haven't seen a message from them yet).`, { parse_mode: 'HTML' });
     }
 
     return ctx.reply(

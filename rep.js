@@ -1,14 +1,23 @@
 const { e } = require('./emoji.js');
 const { isAdmin } = require('./permissions');
 
+/**
+ * Handles plain links (t.me/c/123/45), public links (t.me/name/45),
+ * AND forum/topic links which have 3 numbers (t.me/c/123/167/45) where
+ * the LAST number is always the actual target message.
+ */
 function parseMessageLink(link) {
-  // https://t.me/c/1234567890/42   (private chat: internal id, prefix with -100)
-  let m = link.match(/t\.me\/c\/(\d+)\/(\d+)/);
-  if (m) return { chatId: Number('-100' + m[1]), messageId: Number(m[2]) };
+  const url = link.trim();
 
-  // https://t.me/somepublicchannel/42
-  m = link.match(/t\.me\/([A-Za-z0-9_]+)\/(\d+)/);
-  if (m) return { chatId: '@' + m[1], messageId: Number(m[2]) };
+  let m = url.match(/t\.me\/c\/(\d+)\/(\d+)(?:\/(\d+))?/);
+  if (m) {
+    return { chatId: Number('-100' + m[1]), messageId: Number(m[3] || m[2]) };
+  }
+
+  m = url.match(/t\.me\/([A-Za-z0-9_]+)\/(\d+)(?:\/(\d+))?/);
+  if (m) {
+    return { chatId: '@' + m[1], messageId: Number(m[3] || m[2]) };
+  }
 
   return null;
 }
@@ -34,8 +43,13 @@ function register(bot) {
 
     try {
       await ctx.telegram.sendMessage(parsed.chatId, replyText, { reply_to_message_id: parsed.messageId });
+      await ctx.reply(`${e('✅')} Sent.`, { parse_mode: 'HTML' });
     } catch (err) {
-      await ctx.reply(`${e('❌')} Could not send the reply: ${err.description || err.message}`, { parse_mode: 'HTML' });
+      await ctx.reply(
+        `${e('❌')} Could not send the reply: ${err.description || err.message}\n` +
+        `${e('⚠️')} Make sure I'm a member of that chat and the link/message still exists.`,
+        { parse_mode: 'HTML' }
+      );
     }
   };
 

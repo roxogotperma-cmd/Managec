@@ -85,8 +85,8 @@ const MAP = {
 };
 
 /**
- * Returns HTML for an emoji: wrapped in <tg-emoji> if we have a premium id,
- * otherwise just the plain emoji. Only valid with parse_mode: 'HTML'.
+ * For MESSAGE BODIES only (parse_mode: 'HTML'). Returns a <tg-emoji> tag
+ * if we have a premium id for this emoji, otherwise just the plain emoji.
  */
 function e(char) {
   const id = MAP[char];
@@ -94,4 +94,28 @@ function e(char) {
   return char;
 }
 
-module.exports = { MAP, e };
+/**
+ * Returns the premium emoji id for a char, or undefined.
+ * Inline keyboard buttons do NOT support any markup/entities in their
+ * "text" field - Telegram shows it as literal characters. The ONLY way
+ * to put a custom emoji on a button is the separate icon_custom_emoji_id
+ * field. Use this with buildButton() below, never e() in button text.
+ */
+function iconId(char) {
+  return MAP[char] || undefined;
+}
+
+/**
+ * Builds a safe inline keyboard button: plain emoji + label as text,
+ * and the premium icon (if available) on its own dedicated field.
+ * Telegram silently falls back to the plain emoji if the bot owner
+ * doesn't have Premium, so this is always safe to use.
+ */
+function buildButton(char, label, rest) {
+  const icon = iconId(char);
+  const btn = Object.assign({ text: `${char} ${label}` }, rest);
+  if (icon) btn.icon_custom_emoji_id = icon;
+  return btn;
+}
+
+module.exports = { MAP, e, iconId, buildButton };

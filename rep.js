@@ -18,24 +18,24 @@ function register(bot) {
 
   commands.rep = async (ctx, args) => {
     if (ctx.chat.type === 'private') return;
-    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} Sirf admins ye command use kar sakte hain.`, { parse_mode: 'HTML' });
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
 
     const text = (args || '').trim();
     const firstSpace = text.indexOf(' ');
     if (firstSpace === -1) {
-      return ctx.reply(`${e('⚠️')} Use karo: <code>/rep (message link) text</code>`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('⚠️')} Usage: <code>/rep (message link) text</code>`, { parse_mode: 'HTML' });
     }
     const link = text.slice(0, firstSpace);
     const replyText = text.slice(firstSpace + 1).trim();
     const parsed = parseMessageLink(link);
     if (!parsed || !replyText) {
-      return ctx.reply(`${e('⚠️')} Use karo: <code>/rep (message link) text</code>`, { parse_mode: 'HTML' });
+      return ctx.reply(`${e('⚠️')} Usage: <code>/rep (message link) text</code>`, { parse_mode: 'HTML' });
     }
 
     try {
       await ctx.telegram.sendMessage(parsed.chatId, replyText, { reply_to_message_id: parsed.messageId });
     } catch (err) {
-      await ctx.reply(`${e('❌')} Reply nahi bhej paya: ${err.description || err.message}`, { parse_mode: 'HTML' });
+      await ctx.reply(`${e('❌')} Could not send the reply: ${err.description || err.message}`, { parse_mode: 'HTML' });
     }
   };
 

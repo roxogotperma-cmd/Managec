@@ -1,46 +1,48 @@
 const db = require('./database');
+const { getUserbotClient } = require('./client');
 
-/**
- * Figures out who the command is targeting and what text is left over
- * (duration + reason). Priority: reply-to-message > first argument.
- *
- * First argument can be:
- *   - a plain numeric Telegram ID
- *   - @username (resolved via our local users table, built from messages
- *     we've seen in the group — Bot API itself cannot resolve arbitrary
- *     usernames to IDs for ordinary users)
- *
- * Returns { target: {id, first_name, username} | null, rest: string, error: string | null }
- */
+// Looks up an @username: first in our DB, then through the userbot (if configured).
+async function findByUsername(username) {
+  const local = db.findUserByUsername(username);
+  if (local) return local;
+  try {
+    const client = await getUserbotClient();
+    if (!client) return null;
+    const u = await client.getEntity(username);
+    if (u.className !== 'User') return null;
+    return { id: Number(u.id.toString()), first_name: u.firstName || '', username: u.username || null };
+  } catch {
+    return null;
+  }
+}
+
+const pick = (u) => ({ id: u.id, first_name: u.first_name || '', username: u.username || null });
+
+// Priority: @username / ID / name-mention typed in the command, then the replied message.
 async function resolveTarget(ctx, args) {
-  if (ctx.message && ctx.message.reply_to_message) {
-    const u = ctx.message.reply_to_message.from;
-    return { target: { id: u.id, first_name: u.first_name, username: u.username }, rest: args || '', error: null };
-  }
-
   const text = (args || '').trim();
-  if (!text) return { target: null, rest: '', error: 'no_target' };
+  const [first = '', ...others] = text.split(/\s+/);
+  const rest = others.join(' ');
 
-  const parts = text.split(/\s+/);
-  const first = parts[0];
-  const rest = parts.slice(1).join(' ');
+  // users without a username: Telegram sends a "text_mention" entity
+  const msg = ctx.message || {};
+  const tm = (msg.entities || []).find((x) => x.type === 'text_mention' && x.offset === msg.text.indexOf(' ') + 1);
+  if (tm) {
+    const after = msg.text.slice(tm.offset + tm.length).trim();
+    return { target: pick(tm.user), rest: after, error: null };
+  }
 
-  if (/^\d+$/.test(first)) {
+  if (/^@\w+$/.test(first)) {
+    const u = await findByUsername(first);
+    return u ? { target: pick(u), rest, error: null } : { target: null, rest, error: 'username_not_found' };
+  }
+  if (/^\d{5,}$/.test(first)) {
     const local = db.getUserById(Number(first));
-    return {
-      target: { id: Number(first), first_name: local ? local.first_name : '', username: local ? local.username : null },
-      rest,
-      error: null
-    };
+    return { target: pick(local || { id: Number(first) }), rest, error: null };
   }
 
-  if (first.startsWith('@')) {
-    const local = db.findUserByUsername(first);
-    if (local) {
-      return { target: { id: local.id, first_name: local.first_name, username: local.username }, rest, error: null };
-    }
-    return { target: null, rest, error: 'username_not_found' };
-  }
+  const replied = msg.reply_to_message;
+  if (replied && !replied.forum_topic_created) return { target: pick(replied.from), rest: text, error: null };
 
   return { target: null, rest: text, error: 'no_target' };
 }

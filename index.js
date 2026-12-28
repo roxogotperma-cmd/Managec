@@ -5,10 +5,19 @@ const { backupNow, restoreOnBoot, startBackupLoop } = require('./backup');
 // loaded only AFTER the database has been restored
 let db, createBotInstance;
 
-// Telegraf's launch() only resolves when the bot stops, so wait for "started" instead
+// Telegraf's launch() only resolves when the bot stops, and after a polling error
+// (409 Conflict, network drop) it never polls again. So restart it here.
 function startBot(bot) {
   return new Promise((resolve, reject) => {
-    bot.launch({}, resolve).catch((err) => { console.error('[launch]', err.message); reject(err); });
+    const run = () => {
+      if (bot.terminated) return;
+      bot.launch({}, resolve).catch((err) => {
+        console.error(`[launch] @${bot.botInfo ? bot.botInfo.username : '?'} stopped:`, err.message);
+        if (err.response && err.response.error_code === 401) return reject(err); // token revoked
+        setTimeout(run, 10 * 1000);
+      });
+    };
+    run();
   });
 }
 
@@ -33,6 +42,7 @@ async function launchClone(token, ownerId) {
 async function stopClone(token) {
   const bot = registry[token];
   if (!bot) return;
+  bot.terminated = true; // do not auto-restart
   try { bot.stop('terminated'); } catch { /* ignore */ }
   delete registry[token];
   console.log(`[clone] terminated token ending in ...${token.slice(-6)}`);

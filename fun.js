@@ -33,7 +33,7 @@ function register() {
   for (const name of Object.keys(REPLIES)) {
     commands[name] = async (ctx, args) => {
       const user = await who(ctx, args);
-      return send(ctx, user ? `${user} ${REPLIES[name](rand(0, 100)).replace(/^(\S+) /, '$1 ')}` : unknown);
+      return send(ctx, user ? `${user} ${REPLIES[name](rand(0, 100))}` : unknown);
     };
   }
   commands.dick = async (ctx, args) => {

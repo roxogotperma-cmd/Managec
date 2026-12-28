@@ -56,6 +56,13 @@ async function backupNow(telegram) {
     const db = require('./database');
     // serialize() includes recent writes that are still in the WAL file
     const gz = zlib.gzipSync(db.raw.serialize());
+    // safety: never pin a near-empty database over a much bigger backup
+    const chat = await telegram.getChat(config.BACKUP_CHANNEL_ID);
+    const old = chat.pinned_message && chat.pinned_message.document;
+    if (old && old.file_size > 10000 && gz.length < old.file_size / 4) {
+      console.error(`[backup] BLOCKED: new ${gz.length} bytes vs pinned ${old.file_size} bytes`);
+      return 'Blocked: current database is much smaller than the pinned backup. Upload a good backup with /db.';
+    }
     const msg = await telegram.sendDocument(
       config.BACKUP_CHANNEL_ID,
       { source: gz, filename: 'database.gzp' },

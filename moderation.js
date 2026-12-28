@@ -1,6 +1,6 @@
 const db = require('./database');
 const { isAdmin, isOwner } = require('./permissions');
-const { resolveTarget } = require('./resolveTarget');
+const { resolveTarget, targetError } = require('./resolveTarget');
 const { parseDurationReason, untilDateFromDuration, humanizeDuration, htmlEscape } = require('./parse');
 const { e, buildButton } = require('./emoji.js');
 
@@ -27,7 +27,7 @@ function register(bot, botUsernameGetter) {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, rest, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
 
     const { duration, reason } = parseDurationReason(rest);
     const untilDate = untilDateFromDuration(duration);
@@ -57,7 +57,7 @@ function register(bot, botUsernameGetter) {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, rest, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
 
     const { duration, reason } = parseDurationReason(rest);
     const untilDate = untilDateFromDuration(duration);
@@ -87,7 +87,7 @@ function register(bot, botUsernameGetter) {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
     try {
       await ctx.telegram.banChatMember(ctx.chat.id, target.id);
       await ctx.telegram.unbanChatMember(ctx.chat.id, target.id, { only_if_banned: true });
@@ -113,7 +113,7 @@ function register(bot, botUsernameGetter) {
       return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     }
     const { target, rest, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
     const { reason } = parseDurationReason(rest);
     db.addGban(target.id, reason, ctx.from.id);
     if (ctx.chat.type !== 'private') {
@@ -125,7 +125,7 @@ function register(bot, botUsernameGetter) {
   commands.ungban = async (ctx, args) => {
     if (!isOwner(ctx)) return ctx.reply(`${e('🚫')} Owner only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
     db.removeGban(target.id);
     await ctx.reply(`${e('✅')} Global ban removed.`, { parse_mode: 'HTML' });
   };
@@ -134,7 +134,7 @@ function register(bot, botUsernameGetter) {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
     try {
       await ctx.telegram.promoteChatMember(ctx.chat.id, target.id, {
         can_change_info: false, can_delete_messages: true, can_invite_users: true,
@@ -150,7 +150,7 @@ function register(bot, botUsernameGetter) {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
     try {
       await ctx.telegram.promoteChatMember(ctx.chat.id, target.id, {
         can_change_info: false, can_delete_messages: false, can_invite_users: false,
@@ -167,7 +167,7 @@ function register(bot, botUsernameGetter) {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
     db.approveUser(ctx.chat.id, target.id);
     await ctx.reply(
       `${e('✅')} <b>User Approved</b>\n${mention(target)} is now exempt from the links filter and force-join check in this group.`,
@@ -179,7 +179,7 @@ function register(bot, botUsernameGetter) {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
     db.unapproveUser(ctx.chat.id, target.id);
     await ctx.reply(`${e('✅')} ${mention(target)}'s approval has been removed.`, { parse_mode: 'HTML' });
   };

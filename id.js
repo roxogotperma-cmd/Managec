@@ -1,4 +1,5 @@
 const db = require('./database');
+const { resolveTarget } = require('./resolveTarget');
 const { e } = require('./emoji.js');
 
 function register(bot) {
@@ -18,12 +19,7 @@ function register(bot) {
       return ctx.reply(text, { parse_mode: 'HTML' });
     }
 
-    let target = null;
-    if (/^\d+$/.test(arg)) {
-      target = db.getUserById(Number(arg));
-    } else if (arg.startsWith('@')) {
-      target = db.findUserByUsername(arg);
-    }
+    const { target } = await resolveTarget(ctx, arg);
 
     if (!target) {
       return ctx.reply(`${e('⚠️')} Could not find that user's ID (I haven't seen a message from them yet).`, { parse_mode: 'HTML' });

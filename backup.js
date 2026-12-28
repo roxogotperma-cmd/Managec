@@ -78,3 +78,43 @@ function startBackupLoop(telegram) {
 }
 
 module.exports = { backupNow, restoreOnBoot, startBackupLoop };
+
+// Manual upload: validate the file, make it the pinned backup, then the caller restarts.
+async function importBackup(telegram, fileId) {
+  if (!config.BACKUP_CHANNEL_ID) throw new Error('BACKUP_CHANNEL_ID is not set');
+  const link = await telegram.getFileLink(fileId);
+  const res = await fetch(link.href);
+  if (!res.ok) throw new Error(`download failed: HTTP ${res.status}`);
+  let data = Buffer.from(await res.arrayBuffer());
+  if (data[0] === 0x1f && data[1] === 0x8b) data = zlib.gunzipSync(data);
+  if (data.subarray(0, 15).toString() !== 'SQLite format 3') throw new Error('this is not a database file');
+
+  const tmp = path.resolve(config.DB_PATH) + '.import';
+  fs.writeFileSync(tmp, data);
+  try {
+    const Database = require('better-sqlite3');
+    const test = new Database(tmp);
+    const ok = test.pragma('integrity_check', { simple: true });
+    const users = test.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").get();
+    test.close();
+    if (ok !== 'ok' || !users) throw new Error('database is damaged or belongs to another bot');
+  } finally {
+    for (const f of [tmp, tmp + '-wal', tmp + '-shm']) fs.rmSync(f, { force: true });
+  }
+
+  await backupNow(telegram); // keep a copy of the current data in the channel
+  const wasOk = restoreOk;
+  restoreOk = false; // stop the old data from being pinned over the upload
+  try {
+    const msg = await telegram.sendDocument(
+      config.BACKUP_CHANNEL_ID,
+      { source: zlib.gzipSync(data), filename: 'database.gzp' },
+      { caption: `Manual DB upload ${new Date().toISOString()}` }
+    );
+    await telegram.pinChatMessage(config.BACKUP_CHANNEL_ID, msg.message_id, { disable_notification: true });
+  } catch (err) {
+    restoreOk = wasOk;
+    throw err;
+  }
+}
+module.exports.importBackup = importBackup;

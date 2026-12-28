@@ -17,6 +17,8 @@ async function getUserbotClient() {
     console.log('[userbot] connected');
     return client;
   })();
+  // if connecting fails, try again next time instead of staying broken
+  clientPromise.catch((err) => { console.error('[userbot]', err.message); clientPromise = null; });
 
   return clientPromise;
 }

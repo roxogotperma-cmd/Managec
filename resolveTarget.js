@@ -2,16 +2,26 @@ const db = require('./database');
 const { getUserbotClient } = require('./client');
 
 // Looks up an @username: first in our DB, then through the userbot (if configured).
-async function findByUsername(username) {
+async function findByUsername(ctx, username) {
   const local = db.findUserByUsername(username);
   if (local) return local;
+  // group admins can always be listed by the Bot API
+  try {
+    const name = username.slice(1).toLowerCase();
+    const admins = await ctx.getChatAdministrators();
+    const found = admins.find((a) => (a.user.username || '').toLowerCase() === name);
+    if (found) return found.user;
+  } catch (err) {
+    console.error('[resolve] admin list:', err.message);
+  }
   try {
     const client = await getUserbotClient();
     if (!client) return null;
     const u = await client.getEntity(username);
     if (u.className !== 'User') return null;
     return { id: Number(u.id.toString()), first_name: u.firstName || '', username: u.username || null };
-  } catch {
+  } catch (err) {
+    console.error('[resolve] userbot:', username, err.message);
     return null;
   }
 }
@@ -33,7 +43,7 @@ async function resolveTarget(ctx, args) {
   }
 
   if (/^@\w+$/.test(first)) {
-    const u = await findByUsername(first);
+    const u = await findByUsername(ctx, first);
     return u ? { target: pick(u), rest, error: null } : { target: null, rest, error: 'username_not_found' };
   }
   if (/^\d{5,}$/.test(first)) {
@@ -47,4 +57,11 @@ async function resolveTarget(ctx, args) {
   return { target: null, rest: text, error: 'no_target' };
 }
 
-module.exports = { resolveTarget };
+function targetError(error) {
+  if (error === 'username_not_found') {
+    return 'I could not find that @username. Reply to their message or use their numeric ID.';
+  }
+  return 'Specify a user by replying to their message, or with @username / ID.';
+}
+
+module.exports = { resolveTarget, targetError };

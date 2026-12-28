@@ -18,6 +18,8 @@ const warn = require('./warn');
 const filters = require('./filters');
 const welcome = require('./welcome');
 const antiflood = require('./antiflood');
+const fun = require('./fun');
+const { backupNow } = require('./backup');
 
 const COMMAND_MENU = [
   { command: 'start', description: 'Open the bot panel' },
@@ -48,6 +50,12 @@ const COMMAND_MENU = [
   { command: 'rep', description: 'Reply to a message via its link' },
   { command: 'bdc', description: 'Broadcast a message (owner only)' },
   { command: 'stats', description: 'Show bot usage stats' },
+  { command: 'gay', description: 'Gay meter' },
+  { command: 'dick', description: 'Size meter' },
+  { command: 'virgin', description: 'Virgin meter' },
+  { command: 'luck', description: 'Luck meter' },
+  { command: 'flush', description: 'Flush someone' },
+  { command: 'backup', description: 'Backup database now (owner)' },
   { command: 'createbot', description: 'Create your own group manager bot' },
   { command: 'mybots', description: 'Manage your clone bots (owner only)' }
 ];
@@ -85,6 +93,12 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
   //    this specific bot token is active in (needed for cross-bot /bdc).
   bot.use(async (ctx, next) => {
     if (ctx.from) db.upsertUser(ctx.from, ctx.chat ? ctx.chat.id : null);
+    // also remember replied-to users and new members, so @username works for them
+    const m = ctx.message;
+    if (m) {
+      const extra = [m.reply_to_message && m.reply_to_message.from, ...(m.new_chat_members || [])];
+      for (const u of extra) if (u && !u.is_bot) db.upsertUser(u, ctx.chat.id);
+    }
     if (ctx.chat) {
       db.ensureChat(ctx.chat.id, ctx.chat.title);
       if (ctx.chat.type !== 'private') db.upsertBotChat(token, ctx.chat.id, ctx.chat.title);
@@ -139,11 +153,20 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
 
   const commands = Object.assign(
     {},
+    fun.register(),
     accessCommands, modCommands, lockCommands, warnCommands, antifloodCommands,
     forcejoinCommands, linksCommands, filtersCommands, welcomeCommands,
     idCommands, broadcastCommands, statsCommands, repCommands, panelCommands,
     cloneCommands, ownerPanelCommands
   );
+
+  // Owner: force a backup right now and see the exact error if it fails
+  commands.backup = async (ctx) => {
+    const config = require('./config');
+    if (String(ctx.from.id) !== config.OWNER_ID) return;
+    const err = await backupNow(ctx.telegram);
+    return ctx.reply(err ? `Backup failed: ${err}` : 'Backup uploaded and pinned.');
+  };
 
   // 6) Command router: works with "/", "." AND "!" prefixes
   bot.on('text', async (ctx) => {

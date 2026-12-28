@@ -1,6 +1,6 @@
 const db = require('./database');
 const { isAdmin } = require('./permissions');
-const { resolveTarget } = require('./resolveTarget');
+const { resolveTarget, targetError } = require('./resolveTarget');
 const { htmlEscape } = require('./parse');
 const { e } = require('./emoji.js');
 
@@ -14,7 +14,7 @@ async function doWarn(ctx, args, { deleteTargetMsg }) {
   if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
 
   const { target, rest, error } = await resolveTarget(ctx, args);
-  if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+  if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
 
   if (deleteTargetMsg && ctx.message.reply_to_message) {
     try { await ctx.telegram.deleteMessage(ctx.chat.id, ctx.message.reply_to_message.message_id); } catch { /* ignore */ }
@@ -66,7 +66,7 @@ function register(bot) {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
     const { target, error } = await resolveTarget(ctx, args);
-    if (error) return ctx.reply(`${e('⚠️')} Specify a user by replying to their message, or with @username / ID.`, { parse_mode: 'HTML' });
+    if (error) return ctx.reply(`${e('⚠️')} ${targetError(error)}`, { parse_mode: 'HTML' });
     db.resetWarn(ctx.chat.id, target.id);
     await ctx.reply(`${e('✅')} Warnings reset for ${mention(target)}.`, { parse_mode: 'HTML' });
   };

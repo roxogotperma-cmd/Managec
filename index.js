@@ -1,8 +1,16 @@
 const express = require('express');
 const config = require('./config');
-const db = require('./database');
 const { backupNow, restoreOnBoot, startBackupLoop } = require('./backup');
-const { createBotInstance } = require('./botFactory');
+
+// loaded only AFTER the database has been restored
+let db, createBotInstance;
+
+// Telegraf's launch() only resolves when the bot stops, so wait for "started" instead
+function startBot(bot) {
+  return new Promise((resolve, reject) => {
+    bot.launch({}, resolve).catch((err) => { console.error('[launch]', err.message); reject(err); });
+  });
+}
 
 const registry = {}; // token -> running Telegraf bot instance (main + every clone)
 const getRegistry = () => registry;
@@ -15,7 +23,7 @@ async function launchClone(token, ownerId) {
     getRegistry,
     isMainBot: false
   });
-  await bot.launch();
+  await startBot(bot);
   registry[token] = bot;
   const me = await bot.telegram.getMe();
   console.log(`[clone] launched @${me.username} for owner ${ownerId}`);
@@ -46,6 +54,9 @@ async function stopClone(token) {
   const bootTelegram = new Telegraf(config.BOT_TOKEN).telegram;
   await restoreOnBoot(bootTelegram);
 
+  db = require('./database');
+  ({ createBotInstance } = require('./botFactory'));
+
   // --- start main bot ---
   const mainBot = createBotInstance(config.BOT_TOKEN, config.OWNER_ID, {
     launchCloneFn: launchClone,
@@ -53,9 +64,11 @@ async function stopClone(token) {
     getRegistry,
     isMainBot: true
   });
-  await mainBot.launch();
+  await startBot(mainBot);
   registry[config.BOT_TOKEN] = mainBot;
   console.log('[main] bot launched');
+
+  startBackupLoop(mainBot.telegram);
 
   // --- relaunch any previously-approved clone bots ---
   for (const row of db.allClones()) {
@@ -65,9 +78,6 @@ async function stopClone(token) {
       console.error(`[clone] failed to relaunch ${row.bot_username}:`, err.message);
     }
   }
-
-  // --- periodic backup ---
-  startBackupLoop(mainBot.telegram);
 
   process.once('SIGINT', async () => {
     await backupNow(mainBot.telegram);

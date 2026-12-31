@@ -28,7 +28,16 @@ async function doWarn(ctx, args, { deleteTargetMsg }) {
   if (count >= maxWarns) {
     db.resetWarn(ctx.chat.id, target.id);
     try {
+      const action = (chatRow && chatRow.warn_action) || 'ban';
+      if (action === 'mute') {
+        await ctx.telegram.restrictChatMember(ctx.chat.id, target.id, { permissions: { can_send_messages: false }, until_date: Math.floor(Date.now() / 1000) + 3600 });
+        return ctx.reply(`🔇 ${mention(target)} reached ${maxWarns} warnings and is muted for 1 hour.`, { parse_mode: 'HTML' });
+      }
       await ctx.telegram.banChatMember(ctx.chat.id, target.id);
+      if (action === 'kick') {
+        await ctx.telegram.unbanChatMember(ctx.chat.id, target.id, { only_if_banned: true });
+        return ctx.reply(`👢 ${mention(target)} reached ${maxWarns} warnings and was removed.`, { parse_mode: 'HTML' });
+      }
     } catch (err) {
       return ctx.reply(`${e('❌')} Reached max warnings but couldn't ban: ${err.description || err.message}`, { parse_mode: 'HTML' });
     }

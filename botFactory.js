@@ -19,9 +19,19 @@ const filters = require('./filters');
 const welcome = require('./welcome');
 const antiflood = require('./antiflood');
 const fun = require('./fun');
+const dmpanel = require('./dmpanel');
+const modextra = require('./modextra');
+const funextra = require('./funextra');
 const { backupNow, importBackup } = require('./backup');
 
 const COMMAND_MENU = [
+  { command: 'settings', description: 'Group settings panel (DM)' },
+  { command: 'purge', description: 'Delete messages (reply)' },
+  { command: 'rules', description: 'Show group rules' },
+  { command: 'cleanservice', description: 'Delete join/leave/pin notices' },
+  { command: 'block', description: 'Blocklist a word' },
+  { command: 'roll', description: 'Roll dice' },
+  { command: '8ball', description: 'Magic 8-ball' },
   { command: 'start', description: 'Open the bot panel' },
   { command: 'ban', description: 'Ban a user (optional duration + reason)' },
   { command: 'mute', description: 'Mute a user (optional duration + reason)' },
@@ -40,6 +50,7 @@ const COMMAND_MENU = [
   { command: 'filter', description: 'Save an auto-reply (reply to a message)' },
   { command: 'filters', description: 'List saved filters' },
   { command: 'stopfilter', description: 'Remove a filter' },
+  { command: 'verify', description: 'New member verification on/off' },
   { command: 'welcome', description: 'Set the welcome message' },
   { command: 'antiflood', description: 'Mute users who flood consecutively' },
   { command: 'lockall', description: 'Lock the group (admins only can chat)' },
@@ -177,6 +188,21 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
     idCommands, broadcastCommands, statsCommands, repCommands, panelCommands,
     cloneCommands, ownerPanelCommands
   );
+
+  const funSet = funextra.register(commands);
+  Object.assign(commands, funSet.commands);
+
+  Object.assign(commands, dmpanel.register(bot, token, funSet.names));
+  // /start in DM (without a deep link) also offers the settings panel
+  const start = commands.start;
+  commands.start = async (ctx, args) => {
+    await start(ctx, args);
+    if (ctx.chat.type === 'private' && !(args || '').trim()) {
+      await ctx.reply('Manage your groups:', { reply_markup: { inline_keyboard: [[{ text: '⚙️ Settings', callback_data: 'p|0|list', style: 'primary' }]] } });
+    }
+  };
+
+  Object.assign(commands, modextra.register(bot, commands));
 
   // Owner: force a backup right now and see the exact error if it fails
   commands.backup = async (ctx) => {

@@ -22,6 +22,7 @@ const fun = require('./fun');
 const dmpanel = require('./dmpanel');
 const modextra = require('./modextra');
 const funextra = require('./funextra');
+const extras = require('./extras');
 const { backupNow, importBackup } = require('./backup');
 
 const COMMAND_MENU = [
@@ -32,6 +33,10 @@ const COMMAND_MENU = [
   { command: 'block', description: 'Blocklist a word' },
   { command: 'roll', description: 'Roll dice' },
   { command: '8ball', description: 'Magic 8-ball' },
+  { command: 'report', description: 'Report a message (reply)' },
+  { command: 'rank', description: 'Your level' },
+  { command: 'lb', description: 'Leaderboard' },
+  { command: 'commands', description: 'Custom commands' },
   { command: 'start', description: 'Open the bot panel' },
   { command: 'ban', description: 'Ban a user (optional duration + reason)' },
   { command: 'mute', description: 'Mute a user (optional duration + reason)' },
@@ -204,6 +209,9 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
 
   Object.assign(commands, modextra.register(bot, commands));
 
+  const extra = extras.register(bot, token, commands);
+  Object.assign(commands, extra.commands);
+
   // Owner: force a backup right now and see the exact error if it fails
   commands.backup = async (ctx) => {
     const config = require('./config');
@@ -233,6 +241,7 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
     const [cmdRaw, ...rest] = body.split(' ');
     const cmd = cmdRaw.split('@')[0].toLowerCase();
     const args = rest.join(' ');
+    if (!commands[cmd] && ctx.chat.type !== 'private') await extra.custom(ctx, cmd).catch((err) => console.error('[custom]', err.message));
     if (commands[cmd]) {
       try {
         await commands[cmd](ctx, args);

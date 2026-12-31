@@ -67,6 +67,21 @@ async function handleVerifyDeepLink(ctx, chatId) {
 function register(bot, botUsernameGetter) {
   const commands = {};
 
+  // per-group switch for the captcha, on by default
+  try { db.raw.exec('ALTER TABLE chats ADD COLUMN verify_enabled INTEGER DEFAULT 1'); } catch { /* column exists */ }
+
+  commands.verify = async (ctx, args) => {
+    if (ctx.chat.type === 'private') return;
+    if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
+    const mode = (args || '').trim().toLowerCase();
+    if (mode !== 'on' && mode !== 'off') {
+      return ctx.reply(`${e('⚠️')} Usage: <code>/verify on</code> or <code>/verify off</code>`, { parse_mode: 'HTML' });
+    }
+    db.ensureChat(ctx.chat.id, ctx.chat.title);
+    db.raw.prepare('UPDATE chats SET verify_enabled = ? WHERE id = ?').run(mode === 'on' ? 1 : 0, ctx.chat.id);
+    await ctx.reply(`${e('✅')} New member verification is now <b>${mode}</b>.`, { parse_mode: 'HTML' });
+  };
+
   commands.welcome = async (ctx, args) => {
     if (ctx.chat.type === 'private') return;
     if (!(await isAdmin(ctx))) return ctx.reply(`${e('🚫')} This command is for admins only.`, { parse_mode: 'HTML' });
@@ -82,34 +97,42 @@ function register(bot, botUsernameGetter) {
   };
 
   // New member handling: mute until verified, send welcome + Verify in DM button.
-  bot.on('message', async (ctx, next) => {
-    const newMembers = ctx.message && ctx.message.new_chat_members;
-    if (!newMembers || !newMembers.length) return next();
+  // Uses chat_member updates: they arrive even when Telegram posts no "joined" message.
+  // The bot must be an admin of the group to receive them.
+  bot.on('chat_member', async (ctx, next) => {
+    const { old_chat_member: before, new_chat_member: after } = ctx.chatMember;
+    const inGroup = (m) => ['member', 'administrator', 'creator'].includes(m.status) || (m.status === 'restricted' && m.is_member);
+    const member = after.user;
+    if (inGroup(before) || !inGroup(after) || member.is_bot) return next();
 
+    db.upsertUser(member, ctx.chat.id);
     const chatRow = db.getChatRow(ctx.chat.id);
 
-    for (const member of newMembers) {
-      if (member.is_bot) continue;
-
+    const verify = !chatRow || chatRow.verify_enabled !== 0;
+    if (verify) {
       try {
         await ctx.telegram.restrictChatMember(ctx.chat.id, member.id, { permissions: MUTED_PERMS });
-      } catch { /* bot may not be admin; continue anyway so at least the welcome text shows */ }
-
-      const code = generateCode();
-      db.createVerification(ctx.chat.id, member.id, code);
-
-      const username = botUsernameGetter();
-      await ctx.reply(
-        `${buildWelcomeText(chatRow, member)}\n\n${e('🔎')} Please verify you're human before you can chat here.`,
-        {
-          parse_mode: 'HTML',
-          reply_markup: username
-            ? { inline_keyboard: [[buildButton('🔎', 'Verify in DM', { url: `https://t.me/${username}?start=verify_${ctx.chat.id}` })]] }
-            : undefined
-        }
-      );
+      } catch (err) {
+        console.error('[welcome] cannot mute:', err.message);
+      }
+      db.createVerification(ctx.chat.id, member.id, generateCode());
     }
 
+    const username = verify ? botUsernameGetter() : null;
+    const note = !verify ? '' : `\n\n${e('🔎')} Please verify you're human before you can chat here.`;
+    const extra = {
+      parse_mode: 'HTML',
+      reply_markup: username
+        ? { inline_keyboard: [[buildButton('🔎', 'Verify in DM', { url: `https://t.me/${username}?start=verify_${ctx.chat.id}` })]] }
+        : undefined
+    };
+    try {
+      await ctx.reply(buildWelcomeText(chatRow, member) + note, extra);
+    } catch (err) {
+      // usually a "<" in the custom welcome text breaking HTML: send the default instead
+      console.error('[welcome] custom text failed:', err.message);
+      await ctx.reply(buildWelcomeText(null, member) + note, extra).catch((e2) => console.error('[welcome]', e2.message));
+    }
     return next();
   });
 

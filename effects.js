@@ -2,6 +2,7 @@
 const { resolveTarget } = require('./resolveTarget');
 
 const SIZE = 240;
+const PIXEL_OUT = 512;
 const FRAMES = 12;
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 
@@ -77,8 +78,8 @@ const EFFECTS = {
   canny: (sharp, img) => sharp(img).flatten().grayscale()
     .convolve({ width: 3, height: 3, kernel: [-1, -1, -1, -1, 8, -1, -1, -1, -1] }).png().toBuffer(),
   pixel: async (sharp, img) => {
-    const tiny = await sharp(img).resize(24, 24).png().toBuffer();
-    return sharp(tiny).resize(SIZE, SIZE, { kernel: 'nearest' }).png().toBuffer();
+    const tiny = await sharp(img).resize(64, 64).png().toBuffer();
+    return sharp(tiny).resize(PIXEL_OUT, PIXEL_OUT, { kernel: 'nearest' }).png().toBuffer();
   }
 };
 

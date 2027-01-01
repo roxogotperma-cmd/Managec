@@ -89,12 +89,12 @@ function register(bot, token, funNames = []) {
   const views = {
     home: (id) => [
       '<h4>Engagement</h4>',
-      [module(id, '⭐ Levelling', 'xp'), module(id, '🎉 Fun', 'fun')],
+      [module(id, '⭐ Levelling', 'xp'), module(id, '🎉 Fun', 'fun'), module(id, '🎁 Giveaways', 'give')],
       '<h4>Protection</h4>',
       [module(id, '👋 Welcome', 'welcome'), module(id, '🔎 Verify', 'verify'), module(id, '💬 Filters', 'filters')],
       [module(id, '🚨 Reports', 'reports'), module(id, '🔗 Links', 'links'), module(id, '🚷 Blocklist', 'block')],
       '<h4>Tools</h4>',
-      [module(id, '🧹 Clean Service', 'clean'), module(id, '📢 Force Join', 'fjoin')],
+      [module(id, '🧹 Clean Service', 'clean'), module(id, '📢 Force Join', 'fjoin'), module(id, '🧩 Buttons', 'builder')],
       '<hr/>',
       [module(id, '🛡️ Moderation', 'mod', 'danger')]
     ],
@@ -137,6 +137,8 @@ function register(bot, token, funNames = []) {
     clean: (id, row) => [...page('🧹 Clean Service', 'Deletes join, leave, pin, title and photo notices.', [['/cleanservice on / off', 'Turn on or off']], `Deleting notices: ${onOff(row.clean_service)}`), toggle(id, 'clean', row.clean_service), back(id)],
     xp: (id, row) => [...page('⭐ Levelling', 'Members earn XP by chatting.', [['/rank', 'Your level'], ['/lb', 'Leaderboard'], ['/daily', 'Top today'], ['/weekly', 'Top 7 days'], ['/monthly', 'Top 30 days']], `Levelling: ${onOff(!row.xp_off)}`), toggle(id, 'xp', !row.xp_off), back(id)],
     reports: (id, row) => [...page('🚨 Reports', 'Reports reach admins in DM with Mute and Ban buttons.', [['/report', 'Reply to report'], ['@admin', 'Same, without a command']], `Reports: ${onOff(!row.reports_off)}`), toggle(id, 'reports', !row.reports_off), back(id)],
+    give: (id) => [...page('🎁 Giveaways', 'Members join with one tap and winners are picked automatically.', [['/giveaway 1h 2 Prize', 'Start'], ['/endgiveaway', 'Reply to end early']]), back(id)],
+    builder: (id) => [...page('🧩 Button Builder', 'Add link buttons to a message I posted or to a channel post.', [['/buttons', 'Start in my DM']]), back(id)],
     fun: (id, row) => {
       const off = new Set(db.raw.prepare('SELECT cmd FROM disabled_cmds WHERE chat_id = ?').all(id).map((r) => r.cmd));
       return ['<h3>🎉 Command responses — Fun</h3><p><b>Green</b> is the current setting. <b>Text</b> replies in chat, <b>Disable</b> turns the command off.</p>',

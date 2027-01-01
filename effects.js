@@ -5,7 +5,7 @@ const { resolveTarget } = require('./resolveTarget');
 const SIZE = 240;
 const PIXEL_OUT = 512;
 const FRAMES = 12;
-const FLUSH_FRAMES = 30;
+const FLUSH_FRAMES = 48;
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 
 let busy = false;
@@ -51,30 +51,95 @@ const HAND = svg(150, 70, `
 `);
 
 const TOILET = svg(SIZE, SIZE, `
-  <rect width="240" height="240" fill="#050505"/>
-  <path d="M43 13 Q120 -3 197 13 Q213 18 211 39 L199 105
-    Q196 119 181 119 L59 119 Q44 119 41 105 L29 39 Q27 18 43 13Z"
-    fill="#f8f8f8" stroke="#d7d7d7" stroke-width="3"/>
-  <path d="M58 25 Q120 12 182 25 L190 91 Q190 104 177 105
-    L63 105 Q50 104 50 91Z" fill="#fff" stroke="#e5e5e5" stroke-width="3"/>
-  <path d="M73 35 Q120 25 167 35 L174 85 Q174 94 164 95
-    L76 95 Q66 94 66 85Z" fill="#f4f4f4" stroke="#e8e8e8" stroke-width="3"/>
-  <path d="M22 105 Q120 78 218 105 Q232 110 225 130
-    Q215 160 190 180 Q166 200 120 202
-    Q74 200 50 180 Q25 160 15 130 Q8 110 22 105Z"
-    fill="#fff" stroke="#d9d9d9" stroke-width="4"/>
-  <path d="M43 119 Q120 99 197 119 Q205 123 198 142
-    Q184 177 120 184 Q56 177 42 142 Q35 123 43 119Z"
-    fill="#e9e9e9" stroke="#d0d0d0" stroke-width="3"/>
-  <path d="M57 130 Q120 114 183 130 Q185 146 168 159
-    Q146 176 120 176 Q94 176 72 159 Q55 146 57 130Z"
-    fill="#f8f8f8"/>
-  <ellipse cx="120" cy="164" rx="28" ry="9" fill="#d6d6d6"/>
-  <ellipse cx="120" cy="164" rx="17" ry="5" fill="#bfc3c7"/>
-  <path d="M58 177 Q120 196 182 177 L174 226 Q120 239 66 226Z"
-    fill="#f4f4f4" stroke="#d8d8d8" stroke-width="3"/>
-  <path d="M78 205 Q120 216 162 205 L158 225 Q120 234 82 225Z"
-    fill="#e7e7e7"/>
+  <defs>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.35" stop-color="#e8edf0"/>
+      <stop offset="0.7" stop-color="#bfc9ce"/>
+      <stop offset="1" stop-color="#f9fbfc"/>
+    </linearGradient>
+    <linearGradient id="inside" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#f9fcff"/>
+      <stop offset="0.5" stop-color="#b8cbd4"/>
+      <stop offset="1" stop-color="#718d9b"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dffaff"/>
+      <stop offset="0.5" stop-color="#63c8e8"/>
+      <stop offset="1" stop-color="#167ca8"/>
+    </linearGradient>
+    <filter id="shadow">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <rect width="240" height="240" fill="#080b0e"/>
+
+  <ellipse cx="120" cy="214" rx="91" ry="15"
+    fill="#000" opacity=".65" filter="url(#shadow)"/>
+
+  <!-- Cistern -->
+  <rect x="67" y="5" width="106" height="54" rx="13"
+    fill="url(#ceramic)" stroke="#aab5bb" stroke-width="2"/>
+  <path d="M79 14 Q120 4 161 14"
+    fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>
+  <rect x="108" y="15" width="24" height="5" rx="2.5"
+    fill="#aab5bb"/>
+
+  <!-- Raised toilet lid -->
+  <path d="M48 75 Q35 25 120 21 Q205 25 192 75
+    Q186 96 120 98 Q54 96 48 75Z"
+    fill="url(#ceramic)" stroke="#aeb9bf" stroke-width="3"/>
+  <path d="M59 70 Q57 36 120 33 Q183 36 181 70"
+    fill="none" stroke="#fff" stroke-width="5" opacity=".85"/>
+
+  <!-- Outer ceramic seat -->
+  <path d="M23 105 Q18 88 42 83
+    Q120 62 198 83 Q222 88 217 105
+    L203 166 Q191 205 120 211
+    Q49 205 37 166Z"
+    fill="url(#ceramic)" stroke="#9eabb2" stroke-width="3"/>
+
+  <!-- Seat inner opening -->
+  <path d="M49 108 Q120 84 191 108
+    Q198 112 190 144
+    Q178 180 120 187
+    Q62 180 50 144Z"
+    fill="#080b0e" stroke="#c3cdd2" stroke-width="4"/>
+
+  <!-- Inner bowl -->
+  <path d="M57 112 Q120 91 183 112
+    Q188 140 171 158
+    Q149 179 120 181
+    Q91 179 69 158
+    Q52 140 57 112Z"
+    fill="url(#inside)" stroke="#fff" stroke-width="2"/>
+
+  <!-- Water surface -->
+  <ellipse cx="120" cy="139" rx="58" ry="25"
+    fill="url(#water)" opacity=".9"/>
+
+  <path d="M66 133 Q91 119 120 131 T174 132"
+    fill="none" stroke="#fff" stroke-width="3"
+    stroke-linecap="round" opacity=".75"/>
+
+  <!-- Ceramic highlights -->
+  <path d="M34 111 Q31 155 69 179"
+    fill="none" stroke="#fff" stroke-width="5"
+    stroke-linecap="round" opacity=".7"/>
+
+  <path d="M206 112 Q209 150 174 178"
+    fill="none" stroke="#fff" stroke-width="4"
+    opacity=".5"/>
+
+  <!-- Base -->
+  <path d="M53 177 Q120 201 187 177
+    L177 224 Q120 240 63 224Z"
+    fill="url(#ceramic)" stroke="#aeb9bf" stroke-width="3"/>
+
+  <path d="M76 210 Q120 226 164 210"
+    fill="none" stroke="#fff" stroke-width="4"
+    opacity=".8"/>
 `);
 
 async function animate(sharp, draw) {
@@ -226,17 +291,18 @@ const EFFECTS = {
       .png()
       .toBuffer();
   },
-  // Beem-style toilet flush animation.
+
+  // Improved glossy toilet flush animation.
   flush: async (sharp, img) => {
     const toilet = await sharp(TOILET).png().toBuffer();
 
     return animateFlush(sharp, async (i) => {
       const t = i / (FLUSH_FRAMES - 1);
-      const spin = t * Math.PI * 10;
 
-      const fall = Math.min(1, Math.max(0, (t - 0.08) / 0.92));
-      const shrink = 1 - Math.pow(fall, 1.15) * 0.78;
+      const fall = Math.max(0, Math.min(1, (t - 0.12) / 0.88));
+      const shrink = 1 - Math.pow(fall, 1.4) * 0.84;
 
+      const spin = t * Math.PI * 8;
       const perspective = Math.max(0.025, Math.abs(Math.cos(spin)));
 
       const width = Math.max(2, Math.round(112 * shrink * perspective));
@@ -248,26 +314,91 @@ const EFFECTS = {
         .toBuffer();
 
       const left = Math.round((SIZE - width) / 2);
-      const top = Math.round(104 + fall * 66 - height / 2);
+      const top = Math.round(125 + fall * 39 - height / 2);
+
+      const rotation = t * 1080;
+      const waterOpacity = Math.min(1, t * 2);
+
+      // Rotating water vortex.
+      const vortex = svg(SIZE, SIZE, `
+        <g transform="translate(120 140)">
+          <g transform="rotate(${rotation})">
+            <path d="
+              M-53 -5
+              C-45 -34 10 -48 38 -22
+              C62 1 37 37 8 33
+              C-18 29 -25 4 -5 -9
+              C8 -18 24 -7 17 5
+            "
+            fill="none"
+            stroke="#dffaff"
+            stroke-width="5"
+            stroke-linecap="round"
+            opacity="${waterOpacity * 0.9}"/>
+
+            <path d="
+              M-39 7
+              C-25 -19 17 -31 34 -8
+              C47 13 19 28 4 19
+              C-8 12 -3 0 7 -2
+            "
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="3"
+            opacity="${waterOpacity * 0.8}"/>
+
+            <ellipse cx="0" cy="0" rx="12" ry="5"
+              fill="#153e56" opacity="${waterOpacity}"/>
+          </g>
+        </g>
+      `);
+
+      // Expanding water ripples.
+      const rippleProgress = Math.max(0, (t - 0.2) / 0.8);
+
+      const ripple = svg(SIZE, SIZE, `
+        <g fill="none" stroke="#ffffff"
+          stroke-width="2"
+          opacity="${0.65 * (1 - rippleProgress * 0.5)}">
+
+          <ellipse cx="120" cy="140"
+            rx="${18 + rippleProgress * 38}"
+            ry="${6 + rippleProgress * 12}"/>
+
+          <ellipse cx="120" cy="140"
+            rx="${12 + rippleProgress * 24}"
+            ry="${4 + rippleProgress * 8}"/>
+        </g>
+      `);
+
+      // Animated water droplets.
+      const droplets = svg(SIZE, SIZE, `
+        ${Array.from({ length: 9 }, (_, n) => {
+          const angle = n * 40 + t * 500;
+          const radius = 43 + Math.sin(t * 12 + n) * 7;
+          const x = 120 + Math.cos(angle * Math.PI / 180) * radius;
+          const y = 140 + Math.sin(angle * Math.PI / 180) * radius * 0.35;
+          const opacity = Math.max(0, Math.sin(t * Math.PI * 2 + n) * 0.7);
+
+          return `<circle cx="${x}" cy="${y}"
+            r="${2 + opacity * 2}"
+            fill="#ffffff"
+            opacity="${opacity}"/>`;
+        }).join('')}
+      `);
 
       const overlays = [
-        { input: avatarFrame, left, top }
+        { input: vortex, left: 0, top: 0 },
+        { input: ripple, left: 0, top: 0 },
+        { input: droplets, left: 0, top: 0 }
       ];
 
-      if (t > 0.28 && t < 0.94) {
-        const ringProgress = (t - 0.28) / 0.66;
-        const rx = Math.round(12 + ringProgress * 25);
-        const ry = Math.max(2, Math.round(4 + ringProgress * 7));
-        const opacity = Math.max(0.08, 0.42 - ringProgress * 0.32);
-
-        const ripple = svg(SIZE, SIZE, `
-          <ellipse cx="120" cy="${164 + ringProgress * 3}"
-            rx="${rx}" ry="${ry}" fill="none"
-            stroke="#aebbc4" stroke-width="2"
-            stroke-opacity="${opacity}"/>
-        `);
-
-        overlays.push({ input: ripple, left: 0, top: 0 });
+      if (t < 0.92) {
+        overlays.push({
+          input: avatarFrame,
+          left,
+          top
+        });
       }
 
       return sharp(toilet)

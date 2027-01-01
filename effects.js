@@ -6,6 +6,8 @@ const SIZE = 240;
 const PIXEL_OUT = 512;
 const FRAMES = 12;
 const FLUSH_FRAMES = 48;
+const TW = 240;
+const TH = 360;
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 
 let busy = false;
@@ -29,16 +31,23 @@ const WASHER = svg(SIZE, SIZE, `
 
 const WATER = (i) => {
   const wave = Math.sin((i / FRAMES) * Math.PI * 2) * 7;
-  const bubbles = [[85, 168, 7], [106, 182, 5], [138, 172, 8], [155, 160, 4], [122, 160, 5]]
-    .map(([x, y, r], n) =>
-      `<circle cx="${x}" cy="${y + Math.sin((i + n * 2) / 2) * 6}" r="${r}" fill="#fff" fill-opacity="0.75"/>`
-    ).join('');
+
+  const bubbles = [
+    [85, 168, 7],
+    [106, 182, 5],
+    [138, 172, 8],
+    [155, 160, 4],
+    [122, 160, 5]
+  ].map(([x, y, r], n) =>
+    `<circle cx="${x}" cy="${y + Math.sin((i + n * 2) / 2) * 6}" r="${r}" fill="#fff" fill-opacity="0.75"/>`
+  ).join('');
 
   return svg(SIZE, SIZE, `
     <path d="M61 158 Q90 ${146 + wave} 120 158 T179 158 A62 62 0 0 1 61 158Z"
       fill="#4aa8ff" fill-opacity="0.45"/>
     ${bubbles}
-    <circle cx="120" cy="140" r="65" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="4"/>
+    <circle cx="120" cy="140" r="65" fill="none"
+      stroke="#fff" stroke-opacity="0.5" stroke-width="4"/>
   `);
 };
 
@@ -50,168 +59,152 @@ const HAND = svg(150, 70, `
   </g>
 `);
 
+// Animated toilet SVG.
+function toiletSvg(t = 0) {
+  const ease = (a, b) => {
+    const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
+    return x * x * (3 - 2 * x);
+  };
 
-const TOILET = svg(SIZE, SIZE, `
-  <defs>
-    <linearGradient id="porcelain" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset=".35" stop-color="#edf1f3"/>
-      <stop offset=".7" stop-color="#c5cdd2"/>
-      <stop offset="1" stop-color="#ffffff"/>
-    </linearGradient>
+  const press = ease(0.03, 0.08) - ease(0.12, 0.18);
+  const flow = ease(0.08, 0.2) - ease(0.6, 0.75);
+  const drain = ease(0.2, 0.55) - ease(0.62, 0.97);
+  const spin = 1440 * ease(0.08, 0.75);
 
-    <linearGradient id="tank" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset=".65" stop-color="#e1e7eb"/>
-      <stop offset="1" stop-color="#aebbc3"/>
-    </linearGradient>
+  const wr = 45 * (1 - 0.7 * drain);
+  const wy = 229 + 13 * drain;
 
-    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#dce8ed"/>
-      <stop offset=".45" stop-color="#8da9b8"/>
-      <stop offset="1" stop-color="#263f50"/>
-    </linearGradient>
+  const swirl = [38, 29, 20, 11].map((r, i) => `
+    <circle r="${r}" fill="none" stroke="#fff"
+      stroke-width="${3.5 - i * 0.5}"
+      stroke-linecap="round"
+      stroke-dasharray="${r * 1.7} ${r * 1.45}"
+      transform="rotate(${spin * (1 + i * 0.25) + i * 70})"/>
+  `).join('');
 
-    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#d9fbff"/>
-      <stop offset=".5" stop-color="#53c5e9"/>
-      <stop offset="1" stop-color="#08739d"/>
-    </linearGradient>
+  const jets = [-46, -18, 18, 46].map((x, i) => `
+    <path d="M${120 + x} ${i % 3 ? 193 : 200}
+      q${-x * 0.15} 18 ${-x * 0.45} 34"
+      fill="none"
+      stroke="#e8fbff"
+      stroke-width="3"
+      stroke-linecap="round"
+      stroke-dasharray="9 7"
+      stroke-dashoffset="${-t * 640}"/>
+  `).join('');
 
-    <filter id="toiletShadow">
-      <feGaussianBlur stdDeviation="5"/>
-    </filter>
-  </defs>
+  return svg(TW, TH, `
+    <defs>
+      <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#b9c0c4"/>
+        <stop offset=".22" stop-color="#f4f6f6"/>
+        <stop offset=".55" stop-color="#fff"/>
+        <stop offset="1" stop-color="#a9b1b6"/>
+      </linearGradient>
 
-  <rect width="240" height="240" fill="#080b0e"/>
+      <linearGradient id="top" x1="0" y1="0" x2=".6" y2="1">
+        <stop offset="0" stop-color="#fff"/>
+        <stop offset="1" stop-color="#d5dbde"/>
+      </linearGradient>
 
-  <!-- Ground shadow -->
-  <ellipse cx="120" cy="220" rx="88" ry="12"
-    fill="#000" opacity=".65" filter="url(#toiletShadow)"/>
+      <radialGradient id="inside" cx=".5" cy=".7" r=".7">
+        <stop offset="0" stop-color="#f3f7f8"/>
+        <stop offset=".7" stop-color="#cbd5da"/>
+        <stop offset="1" stop-color="#8d9aa2"/>
+      </radialGradient>
 
-  <!-- Flush tank -->
-  <rect x="73" y="8" width="94" height="66" rx="10"
-    fill="url(#tank)" stroke="#aab5bd" stroke-width="2.5"/>
+      <radialGradient id="water">
+        <stop offset="0" stop-color="#4f8796"/>
+        <stop offset=".65" stop-color="#9fccd6"/>
+        <stop offset="1" stop-color="#d4edf1"/>
+      </radialGradient>
 
-  <path d="M82 17 Q120 9 158 17"
-    fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>
+      <clipPath id="hole">
+        <ellipse cx="120" cy="220" rx="62" ry="36"/>
+      </clipPath>
 
-  <rect x="107" y="15" width="26" height="5" rx="2.5"
-    fill="#a4b0b8"/>
+      <filter id="blur">
+        <feGaussianBlur stdDeviation="5"/>
+      </filter>
+    </defs>
 
-  <path d="M78 61 Q120 69 162 61"
-    fill="none" stroke="#c0cbd1" stroke-width="2"/>
+    <rect width="${TW}" height="${TH}" fill="#080b0e"/>
 
-  <!-- Tank to bowl connector -->
-  <path d="M88 69 L152 69 L157 91 L83 91Z"
-    fill="url(#porcelain)" stroke="#b7c1c7" stroke-width="2"/>
+    <ellipse cx="120" cy="342" rx="72" ry="10"
+      fill="#000" filter="url(#blur)"/>
 
-  <!-- Raised toilet lid -->
-  <path d="
-    M48 100
-    Q33 73 47 42
-    Q59 23 120 23
-    Q181 23 193 42
-    Q207 73 192 100
-    Q178 116 120 117
-    Q62 116 48 100Z"
-    fill="url(#porcelain)"
-    stroke="#aeb9c0"
-    stroke-width="3"/>
+    <!-- Tank and flush button -->
+    <rect x="40" y="24" width="160" height="128" rx="14"
+      fill="url(#side)"/>
 
-  <path d="M57 91 Q48 49 78 37 Q120 23 162 37 Q192 49 183 91"
-    fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>
+    <rect x="34" y="14" width="172" height="22" rx="9"
+      fill="url(#top)" stroke="#b5bdc2"/>
 
-  <!-- Seat hinges -->
-  <rect x="82" y="91" width="18" height="13" rx="5"
-    fill="#c4cdd2" stroke="#87949c" stroke-width="1.5"/>
+    <ellipse cx="120" cy="20" rx="15" ry="5" fill="#8c969d"/>
 
-  <rect x="140" y="91" width="18" height="13" rx="5"
-    fill="#c4cdd2" stroke="#87949c" stroke-width="1.5"/>
+    <ellipse cx="120" cy="${17 + press * 3}" rx="13" ry="4.5"
+      fill="#e9eef1" stroke="#7d888f"/>
 
-  <!-- Main toilet body -->
-  <path d="
-    M36 105
-    Q29 94 48 89
-    Q120 70 192 89
-    Q211 94 204 105
-    L194 161
-    Q187 183 165 190
-    L158 222
-    Q120 236 82 222
-    L75 190
-    Q53 183 46 161Z"
-    fill="url(#porcelain)"
-    stroke="#a8b4bc"
-    stroke-width="3"/>
+    <!-- Open lid -->
+    <path d="M58 172 C48 92 66 47 120 47 S192 92 182 172 Z"
+      fill="url(#side)" stroke="#aab3b8" stroke-width="1.5"/>
 
-  <!-- Thick oval toilet seat -->
-  <path d="
-    M25 113
-    Q17 96 42 88
-    Q120 65 198 88
-    Q223 96 215 113
-    L202 151
-    Q193 178 120 184
-    Q47 178 38 151Z"
-    fill="url(#porcelain)"
-    stroke="#aab6bd"
-    stroke-width="3.5"/>
+    <path d="M68 166 C61 100 77 59 120 59 S179 100 172 166 Z"
+      fill="url(#top)" stroke="#d3d9dc"/>
 
-  <!-- Actual seat opening -->
-  <path d="
-    M55 115
-    Q120 91 185 115
-    Q193 119 185 143
-    Q175 166 120 169
-    Q65 166 55 143Z"
-    fill="#101b23"
-    stroke="#d1dce1"
-    stroke-width="3"/>
+    <!-- Bowl body and base -->
+    <path d="M28 220 C28 270 62 292 82 299 C88 314 82 328 72 339
+      Q120 354 168 339 C158 328 152 314 158 299
+      C178 292 212 270 212 220 Z"
+      fill="url(#side)" stroke="#a7b0b5"/>
 
-  <!-- Deep inner ceramic bowl -->
-  <path d="
-    M65 119
-    Q120 100 175 119
-    Q184 143 165 158
-    Q145 172 120 174
-    Q95 172 75 158
-    Q56 143 65 119Z"
-    fill="url(#bowl)"
-    stroke="#dbe5e9"
-    stroke-width="2"/>
+    <path d="M46 257 Q120 304 194 257"
+      fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>
 
-  <!-- Water inside bowl -->
-  <ellipse cx="120" cy="145" rx="43" ry="17"
-    fill="url(#water)" opacity=".95"/>
+    <!-- Hinges -->
+    <rect x="76" y="163" width="20" height="13" rx="5"
+      fill="#cbd2d6" stroke="#89939a"/>
 
-  <path d="M83 143 Q103 133 120 140 Q140 148 158 138"
-    fill="none" stroke="#e7fcff"
-    stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+    <rect x="144" y="163" width="20" height="13" rx="5"
+      fill="#cbd2d6" stroke="#89939a"/>
 
-  <!-- Front pedestal -->
-  <path d="
-    M79 177
-    Q120 190 161 177
-    L153 222
-    Q120 234 87 222Z"
-    fill="url(#porcelain)"
-    stroke="#aab6bd"
-    stroke-width="2.5"/>
+    <!-- Thick toilet seat -->
+    <ellipse cx="120" cy="224" rx="94" ry="58" fill="#aab3b9"/>
 
-  <path d="M91 204 Q120 215 149 204"
-    fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+    <ellipse cx="120" cy="218" rx="94" ry="57"
+      fill="url(#top)" stroke="#b4bcc1"/>
 
-  <!-- Ceramic reflections -->
-  <path d="M39 112 Q32 140 54 159"
-    fill="none" stroke="#fff" stroke-width="4"
-    stroke-linecap="round" opacity=".85"/>
+    <ellipse cx="120" cy="217" rx="83" ry="49"
+      fill="none" stroke="#fff" stroke-width="5"/>
 
-  <path d="M201 111 Q208 138 187 157"
-    fill="none" stroke="#fff" stroke-width="3"
-    stroke-linecap="round" opacity=".65"/>
-`);
+    <ellipse cx="120" cy="220" rx="65" ry="39"
+      fill="#c3cbd0"/>
 
+    <ellipse cx="120" cy="220" rx="62" ry="36"
+      fill="url(#inside)"/>
+
+    <!-- Animated water and vortex -->
+    <g clip-path="url(#hole)">
+      <ellipse cx="120" cy="${wy}" rx="${wr}" ry="${wr * 0.42}"
+        fill="url(#water)"/>
+
+      <g opacity="${flow}">
+        <g transform="translate(120 ${wy}) scale(${wr / 45} ${wr / 90})">
+          ${swirl}
+        </g>
+        ${jets}
+      </g>
+
+      <ellipse cx="108" cy="${wy - 4}"
+        rx="${wr * 0.25}" ry="${wr * 0.06}"
+        fill="#fff" opacity="${0.6 * (1 - flow)}"/>
+
+      <path d="M58 220 A62 36 0 0 1 182 220"
+        fill="none" stroke="#5d6b73"
+        stroke-width="9" opacity=".35" filter="url(#blur)"/>
+    </g>
+  `);
+}
 
 async function animate(sharp, draw) {
   const frames = [];
@@ -232,6 +225,7 @@ async function animate(sharp, draw) {
     .toBuffer();
 }
 
+// Separate renderer for 240 x 360 toilet animation.
 async function animateFlush(sharp, draw) {
   const frames = [];
 
@@ -241,13 +235,16 @@ async function animateFlush(sharp, draw) {
 
   return sharp(Buffer.concat(frames), {
     raw: {
-      width: SIZE,
-      height: SIZE * FLUSH_FRAMES,
+      width: TW,
+      height: TH * FLUSH_FRAMES,
       channels: 4,
-      pageHeight: SIZE
+      pageHeight: TH
     }
   })
-    .gif({ loop: 0, delay: Array(FLUSH_FRAMES).fill(75) })
+    .gif({
+      loop: 0,
+      delay: Array(FLUSH_FRAMES).fill(75)
+    })
     .toBuffer();
 }
 
@@ -260,7 +257,9 @@ const place = (sharp, input, left, top) =>
       background: '#17212b'
     }
   })
-    .composite([{ input, left: Math.round(left), top: Math.round(top) }])
+    .composite([
+      { input, left: Math.round(left), top: Math.round(top) }
+    ])
     .ensureAlpha()
     .raw()
     .toBuffer();
@@ -268,11 +267,16 @@ const place = (sharp, input, left, top) =>
 const EFFECTS = {
   laundry: async (sharp, img) => {
     const D = 124;
-    const circle = svg(D, D, `<circle cx="${D / 2}" cy="${D / 2}" r="${D / 2}" fill="#fff"/>`);
+
+    const circle = svg(D, D,
+      `<circle cx="${D / 2}" cy="${D / 2}" r="${D / 2}" fill="#fff"/>`
+    );
+
     const machine = await sharp(WASHER).png().toBuffer();
 
     return animate(sharp, async (i) => {
       const small = await sharp(img).resize(D, D).png().toBuffer();
+
       const turned = await sharp(small)
         .rotate((360 / FRAMES) * i, { background: CLEAR })
         .png()
@@ -307,7 +311,10 @@ const EFFECTS = {
   },
 
   quake: (sharp, img) => animate(sharp, async (i) => {
-    const small = await sharp(img).resize(SIZE - 30, SIZE - 30).png().toBuffer();
+    const small = await sharp(img)
+      .resize(SIZE - 30, SIZE - 30)
+      .png()
+      .toBuffer();
 
     return place(
       sharp,
@@ -318,7 +325,10 @@ const EFFECTS = {
   }),
 
   pat: (sharp, img) => animate(sharp, async (i) => {
-    const down = Math.abs(Math.sin((i / FRAMES) * Math.PI * 2));
+    const down = Math.abs(
+      Math.sin((i / FRAMES) * Math.PI * 2)
+    );
+
     const squash = Math.round(down * 30);
 
     const body = await sharp(img)
@@ -355,7 +365,10 @@ const EFFECTS = {
     .toBuffer(),
 
   pixel: async (sharp, img) => {
-    const tiny = await sharp(img).resize(64, 64).png().toBuffer();
+    const tiny = await sharp(img)
+      .resize(64, 64)
+      .png()
+      .toBuffer();
 
     return sharp(tiny)
       .resize(PIXEL_OUT, PIXEL_OUT, { kernel: 'nearest' })
@@ -363,107 +376,48 @@ const EFFECTS = {
       .toBuffer();
   },
 
-  // Improved glossy toilet flush animation.
+  // Animated toilet flush using the supplied SVG design.
   flush: async (sharp, img) => {
-    const toilet = await sharp(TOILET).png().toBuffer();
-
     return animateFlush(sharp, async (i) => {
       const t = i / (FLUSH_FRAMES - 1);
 
-      const fall = Math.max(0, Math.min(1, (t - 0.12) / 0.88));
+      const fall = Math.max(
+        0,
+        Math.min(1, (t - 0.12) / 0.88)
+      );
+
       const shrink = 1 - Math.pow(fall, 1.4) * 0.84;
 
       const spin = t * Math.PI * 8;
       const perspective = Math.max(0.025, Math.abs(Math.cos(spin)));
 
-      const width = Math.max(2, Math.round(112 * shrink * perspective));
-      const height = Math.max(2, Math.round(112 * shrink));
+      const width = Math.max(
+        2,
+        Math.round(112 * shrink * perspective)
+      );
+
+      const height = Math.max(
+        2,
+        Math.round(112 * shrink)
+      );
 
       const avatarFrame = await sharp(img)
         .resize(width, height, { fit: 'fill' })
         .png()
         .toBuffer();
 
-      const left = Math.round((SIZE - width) / 2);
-      const top = Math.round(125 + fall * 39 - height / 2);
+      const left = Math.round((TW - width) / 2);
 
-      const rotation = t * 1080;
-      const waterOpacity = Math.min(1, t * 2);
+      const top = Math.round(
+        220 + fall * 15 - height / 2
+      );
 
-      // Rotating water vortex.
-      const vortex = svg(SIZE, SIZE, `
-        <g transform="translate(120 140)">
-          <g transform="rotate(${rotation})">
-            <path d="
-              M-53 -5
-              C-45 -34 10 -48 38 -22
-              C62 1 37 37 8 33
-              C-18 29 -25 4 -5 -9
-              C8 -18 24 -7 17 5
-            "
-            fill="none"
-            stroke="#dffaff"
-            stroke-width="5"
-            stroke-linecap="round"
-            opacity="${waterOpacity * 0.9}"/>
+      // Generate a fresh toilet frame for every animation frame.
+      const toiletFrame = toiletSvg(t);
 
-            <path d="
-              M-39 7
-              C-25 -19 17 -31 34 -8
-              C47 13 19 28 4 19
-              C-8 12 -3 0 7 -2
-            "
-            fill="none"
-            stroke="#ffffff"
-            stroke-width="3"
-            opacity="${waterOpacity * 0.8}"/>
+      const overlays = [];
 
-            <ellipse cx="0" cy="0" rx="12" ry="5"
-              fill="#153e56" opacity="${waterOpacity}"/>
-          </g>
-        </g>
-      `);
-
-      // Expanding water ripples.
-      const rippleProgress = Math.max(0, (t - 0.2) / 0.8);
-
-      const ripple = svg(SIZE, SIZE, `
-        <g fill="none" stroke="#ffffff"
-          stroke-width="2"
-          opacity="${0.65 * (1 - rippleProgress * 0.5)}">
-
-          <ellipse cx="120" cy="140"
-            rx="${18 + rippleProgress * 38}"
-            ry="${6 + rippleProgress * 12}"/>
-
-          <ellipse cx="120" cy="140"
-            rx="${12 + rippleProgress * 24}"
-            ry="${4 + rippleProgress * 8}"/>
-        </g>
-      `);
-
-      // Animated water droplets.
-      const droplets = svg(SIZE, SIZE, `
-        ${Array.from({ length: 9 }, (_, n) => {
-          const angle = n * 40 + t * 500;
-          const radius = 43 + Math.sin(t * 12 + n) * 7;
-          const x = 120 + Math.cos(angle * Math.PI / 180) * radius;
-          const y = 140 + Math.sin(angle * Math.PI / 180) * radius * 0.35;
-          const opacity = Math.max(0, Math.sin(t * Math.PI * 2 + n) * 0.7);
-
-          return `<circle cx="${x}" cy="${y}"
-            r="${2 + opacity * 2}"
-            fill="#ffffff"
-            opacity="${opacity}"/>`;
-        }).join('')}
-      `);
-
-      const overlays = [
-        { input: vortex, left: 0, top: 0 },
-        { input: ripple, left: 0, top: 0 },
-        { input: droplets, left: 0, top: 0 }
-      ];
-
+      // Avatar gradually falls into the bowl.
       if (t < 0.92) {
         overlays.push({
           input: avatarFrame,
@@ -472,7 +426,7 @@ const EFFECTS = {
         });
       }
 
-      return sharp(toilet)
+      return sharp(toiletFrame)
         .composite(overlays)
         .ensureAlpha()
         .raw()
@@ -482,7 +436,11 @@ const EFFECTS = {
 };
 
 async function avatar(ctx, userId) {
-  const photos = await ctx.telegram.getUserProfilePhotos(userId, 0, 1);
+  const photos = await ctx.telegram.getUserProfilePhotos(
+    userId,
+    0,
+    1
+  );
 
   if (!photos.total_count) return null;
 
@@ -507,13 +465,20 @@ function register() {
       const { target, error } = await resolveTarget(ctx, args);
 
       if (error === 'username_not_found') {
-        return ctx.reply('I could not find that user. Reply to their message instead.');
+        return ctx.reply(
+          'I could not find that user. Reply to their message instead.'
+        );
       }
 
       const user = target || ctx.from;
 
-      if (busy || Date.now() - (lastUse.get(ctx.from.id) || 0) < 15000) {
-        return ctx.reply('Please wait a few seconds and try again.');
+      if (
+        busy ||
+        Date.now() - (lastUse.get(ctx.from.id) || 0) < 15000
+      ) {
+        return ctx.reply(
+          'Please wait a few seconds and try again.'
+        );
       }
 
       busy = true;
@@ -521,13 +486,16 @@ function register() {
 
       try {
         const sharp = require('sharp');
+
         sharp.cache(false);
         sharp.concurrency(1);
 
         const photo = await avatar(ctx, user.id);
 
         if (!photo) {
-          return await ctx.reply('No profile photo to use (or it is hidden).');
+          return await ctx.reply(
+            'No profile photo to use (or it is hidden).'
+          );
         }
 
         const img = await sharp(photo)
@@ -544,11 +512,16 @@ function register() {
             filename: `${name}.gif`
           });
         } else {
-          await ctx.replyWithPhoto({ source: result });
+          await ctx.replyWithPhoto({
+            source: result
+          });
         }
       } catch (err) {
         console.error(`[effect:${name}]`, err);
-        await ctx.reply('Could not make that image.');
+
+        await ctx.reply(
+          'Could not make that image.'
+        );
       } finally {
         busy = false;
       }

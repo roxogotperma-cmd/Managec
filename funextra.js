@@ -70,7 +70,7 @@ function register(commands) {
   }
 
   const all = { ...fun };
-  for (const name of ['gay', 'dick', 'virgin', 'luck', 'flush']) if (commands[name]) all[name] = commands[name];
+  for (const name of ['gay', 'dick', 'virgin', 'luck', 'flush', 'laundry', 'quake', 'pat', 'canny', 'pixel']) if (commands[name]) all[name] = commands[name];
   const NAMES = Object.keys(all);
 
   const gate = (name, fn) => async (ctx, args) => {

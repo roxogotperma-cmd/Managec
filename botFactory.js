@@ -19,6 +19,7 @@ const filters = require('./filters');
 const welcome = require('./welcome');
 const antiflood = require('./antiflood');
 const fun = require('./fun');
+const effects = require('./effects');
 const dmpanel = require('./dmpanel');
 const modextra = require('./modextra');
 const funextra = require('./funextra');
@@ -40,6 +41,8 @@ const COMMAND_MENU = [
   { command: 'commands', description: 'Custom commands' },
   { command: 'giveaway', description: 'Start a giveaway' },
   { command: 'buttons', description: 'Add buttons to a post (DM)' },
+  { command: 'laundry', description: 'Spin an avatar' },
+  { command: 'pat', description: 'Pat someone' },
   { command: 'start', description: 'Open the bot panel' },
   { command: 'ban', description: 'Ban a user (optional duration + reason)' },
   { command: 'mute', description: 'Mute a user (optional duration + reason)' },
@@ -191,6 +194,7 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
   const commands = Object.assign(
     {},
     fun.register(),
+    effects.register(),
     accessCommands, modCommands, lockCommands, warnCommands, antifloodCommands,
     forcejoinCommands, linksCommands, filtersCommands, welcomeCommands,
     idCommands, broadcastCommands, statsCommands, repCommands, panelCommands,

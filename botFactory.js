@@ -23,6 +23,7 @@ const dmpanel = require('./dmpanel');
 const modextra = require('./modextra');
 const funextra = require('./funextra');
 const extras = require('./extras');
+const giveaway = require('./giveaway');
 const { backupNow, importBackup } = require('./backup');
 
 const COMMAND_MENU = [
@@ -37,6 +38,8 @@ const COMMAND_MENU = [
   { command: 'rank', description: 'Your level' },
   { command: 'lb', description: 'Leaderboard' },
   { command: 'commands', description: 'Custom commands' },
+  { command: 'giveaway', description: 'Start a giveaway' },
+  { command: 'buttons', description: 'Add buttons to a post (DM)' },
   { command: 'start', description: 'Open the bot panel' },
   { command: 'ban', description: 'Ban a user (optional duration + reason)' },
   { command: 'mute', description: 'Mute a user (optional duration + reason)' },
@@ -211,6 +214,8 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
 
   const extra = extras.register(bot, token, commands);
   Object.assign(commands, extra.commands);
+
+  Object.assign(commands, giveaway.register(bot, token));
 
   // Owner: force a backup right now and see the exact error if it fails
   commands.backup = async (ctx) => {

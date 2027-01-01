@@ -50,97 +50,168 @@ const HAND = svg(150, 70, `
   </g>
 `);
 
+
 const TOILET = svg(SIZE, SIZE, `
   <defs>
-    <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="porcelain" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.35" stop-color="#e8edf0"/>
-      <stop offset="0.7" stop-color="#bfc9ce"/>
-      <stop offset="1" stop-color="#f9fbfc"/>
+      <stop offset=".35" stop-color="#edf1f3"/>
+      <stop offset=".7" stop-color="#c5cdd2"/>
+      <stop offset="1" stop-color="#ffffff"/>
     </linearGradient>
-    <linearGradient id="inside" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#f9fcff"/>
-      <stop offset="0.5" stop-color="#b8cbd4"/>
-      <stop offset="1" stop-color="#718d9b"/>
+
+    <linearGradient id="tank" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".65" stop-color="#e1e7eb"/>
+      <stop offset="1" stop-color="#aebbc3"/>
     </linearGradient>
+
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dce8ed"/>
+      <stop offset=".45" stop-color="#8da9b8"/>
+      <stop offset="1" stop-color="#263f50"/>
+    </linearGradient>
+
     <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#dffaff"/>
-      <stop offset="0.5" stop-color="#63c8e8"/>
-      <stop offset="1" stop-color="#167ca8"/>
+      <stop offset="0" stop-color="#d9fbff"/>
+      <stop offset=".5" stop-color="#53c5e9"/>
+      <stop offset="1" stop-color="#08739d"/>
     </linearGradient>
-    <filter id="shadow">
+
+    <filter id="toiletShadow">
       <feGaussianBlur stdDeviation="5"/>
     </filter>
   </defs>
 
   <rect width="240" height="240" fill="#080b0e"/>
 
-  <ellipse cx="120" cy="214" rx="91" ry="15"
-    fill="#000" opacity=".65" filter="url(#shadow)"/>
+  <!-- Ground shadow -->
+  <ellipse cx="120" cy="220" rx="88" ry="12"
+    fill="#000" opacity=".65" filter="url(#toiletShadow)"/>
 
-  <!-- Cistern -->
-  <rect x="67" y="5" width="106" height="54" rx="13"
-    fill="url(#ceramic)" stroke="#aab5bb" stroke-width="2"/>
-  <path d="M79 14 Q120 4 161 14"
+  <!-- Flush tank -->
+  <rect x="73" y="8" width="94" height="66" rx="10"
+    fill="url(#tank)" stroke="#aab5bd" stroke-width="2.5"/>
+
+  <path d="M82 17 Q120 9 158 17"
     fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>
-  <rect x="108" y="15" width="24" height="5" rx="2.5"
-    fill="#aab5bb"/>
+
+  <rect x="107" y="15" width="26" height="5" rx="2.5"
+    fill="#a4b0b8"/>
+
+  <path d="M78 61 Q120 69 162 61"
+    fill="none" stroke="#c0cbd1" stroke-width="2"/>
+
+  <!-- Tank to bowl connector -->
+  <path d="M88 69 L152 69 L157 91 L83 91Z"
+    fill="url(#porcelain)" stroke="#b7c1c7" stroke-width="2"/>
 
   <!-- Raised toilet lid -->
-  <path d="M48 75 Q35 25 120 21 Q205 25 192 75
-    Q186 96 120 98 Q54 96 48 75Z"
-    fill="url(#ceramic)" stroke="#aeb9bf" stroke-width="3"/>
-  <path d="M59 70 Q57 36 120 33 Q183 36 181 70"
-    fill="none" stroke="#fff" stroke-width="5" opacity=".85"/>
+  <path d="
+    M48 100
+    Q33 73 47 42
+    Q59 23 120 23
+    Q181 23 193 42
+    Q207 73 192 100
+    Q178 116 120 117
+    Q62 116 48 100Z"
+    fill="url(#porcelain)"
+    stroke="#aeb9c0"
+    stroke-width="3"/>
 
-  <!-- Outer ceramic seat -->
-  <path d="M23 105 Q18 88 42 83
-    Q120 62 198 83 Q222 88 217 105
-    L203 166 Q191 205 120 211
-    Q49 205 37 166Z"
-    fill="url(#ceramic)" stroke="#9eabb2" stroke-width="3"/>
+  <path d="M57 91 Q48 49 78 37 Q120 23 162 37 Q192 49 183 91"
+    fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>
 
-  <!-- Seat inner opening -->
-  <path d="M49 108 Q120 84 191 108
-    Q198 112 190 144
-    Q178 180 120 187
-    Q62 180 50 144Z"
-    fill="#080b0e" stroke="#c3cdd2" stroke-width="4"/>
+  <!-- Seat hinges -->
+  <rect x="82" y="91" width="18" height="13" rx="5"
+    fill="#c4cdd2" stroke="#87949c" stroke-width="1.5"/>
 
-  <!-- Inner bowl -->
-  <path d="M57 112 Q120 91 183 112
-    Q188 140 171 158
-    Q149 179 120 181
-    Q91 179 69 158
-    Q52 140 57 112Z"
-    fill="url(#inside)" stroke="#fff" stroke-width="2"/>
+  <rect x="140" y="91" width="18" height="13" rx="5"
+    fill="#c4cdd2" stroke="#87949c" stroke-width="1.5"/>
 
-  <!-- Water surface -->
-  <ellipse cx="120" cy="139" rx="58" ry="25"
-    fill="url(#water)" opacity=".9"/>
+  <!-- Main toilet body -->
+  <path d="
+    M36 105
+    Q29 94 48 89
+    Q120 70 192 89
+    Q211 94 204 105
+    L194 161
+    Q187 183 165 190
+    L158 222
+    Q120 236 82 222
+    L75 190
+    Q53 183 46 161Z"
+    fill="url(#porcelain)"
+    stroke="#a8b4bc"
+    stroke-width="3"/>
 
-  <path d="M66 133 Q91 119 120 131 T174 132"
+  <!-- Thick oval toilet seat -->
+  <path d="
+    M25 113
+    Q17 96 42 88
+    Q120 65 198 88
+    Q223 96 215 113
+    L202 151
+    Q193 178 120 184
+    Q47 178 38 151Z"
+    fill="url(#porcelain)"
+    stroke="#aab6bd"
+    stroke-width="3.5"/>
+
+  <!-- Actual seat opening -->
+  <path d="
+    M55 115
+    Q120 91 185 115
+    Q193 119 185 143
+    Q175 166 120 169
+    Q65 166 55 143Z"
+    fill="#101b23"
+    stroke="#d1dce1"
+    stroke-width="3"/>
+
+  <!-- Deep inner ceramic bowl -->
+  <path d="
+    M65 119
+    Q120 100 175 119
+    Q184 143 165 158
+    Q145 172 120 174
+    Q95 172 75 158
+    Q56 143 65 119Z"
+    fill="url(#bowl)"
+    stroke="#dbe5e9"
+    stroke-width="2"/>
+
+  <!-- Water inside bowl -->
+  <ellipse cx="120" cy="145" rx="43" ry="17"
+    fill="url(#water)" opacity=".95"/>
+
+  <path d="M83 143 Q103 133 120 140 Q140 148 158 138"
+    fill="none" stroke="#e7fcff"
+    stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+
+  <!-- Front pedestal -->
+  <path d="
+    M79 177
+    Q120 190 161 177
+    L153 222
+    Q120 234 87 222Z"
+    fill="url(#porcelain)"
+    stroke="#aab6bd"
+    stroke-width="2.5"/>
+
+  <path d="M91 204 Q120 215 149 204"
+    fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+
+  <!-- Ceramic reflections -->
+  <path d="M39 112 Q32 140 54 159"
+    fill="none" stroke="#fff" stroke-width="4"
+    stroke-linecap="round" opacity=".85"/>
+
+  <path d="M201 111 Q208 138 187 157"
     fill="none" stroke="#fff" stroke-width="3"
-    stroke-linecap="round" opacity=".75"/>
-
-  <!-- Ceramic highlights -->
-  <path d="M34 111 Q31 155 69 179"
-    fill="none" stroke="#fff" stroke-width="5"
-    stroke-linecap="round" opacity=".7"/>
-
-  <path d="M206 112 Q209 150 174 178"
-    fill="none" stroke="#fff" stroke-width="4"
-    opacity=".5"/>
-
-  <!-- Base -->
-  <path d="M53 177 Q120 201 187 177
-    L177 224 Q120 240 63 224Z"
-    fill="url(#ceramic)" stroke="#aeb9bf" stroke-width="3"/>
-
-  <path d="M76 210 Q120 226 164 210"
-    fill="none" stroke="#fff" stroke-width="4"
-    opacity=".8"/>
+    stroke-linecap="round" opacity=".65"/>
 `);
+
 
 async function animate(sharp, draw) {
   const frames = [];

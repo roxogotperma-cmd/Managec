@@ -56,6 +56,8 @@ async function stopClone(token) {
 
   // --- tiny express server so Render's health check sees an open port ---
   const app = express();
+  const miniapp = require('./miniapp');
+  miniapp.mount(app);
   app.get('/', (req, res) => res.send('Bot is running.'));
   app.listen(config.PORT, () => console.log(`[http] listening on ${config.PORT}`));
 
@@ -78,6 +80,7 @@ async function stopClone(token) {
   registry[config.BOT_TOKEN] = mainBot;
   console.log('[main] bot launched');
 
+  miniapp.ready(mainBot.telegram);
   startBackupLoop(mainBot.telegram);
 
   // --- relaunch any previously-approved clone bots ---

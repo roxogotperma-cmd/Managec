@@ -226,6 +226,9 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
 
   Object.assign(commands, giveaway.register(bot, token));
 
+  // must come after every command is registered
+  require('./appeal').protect(bot, commands);
+
   // Owner: force a backup right now and see the exact error if it fails
   commands.backup = async (ctx) => {
     const config = require('./config');

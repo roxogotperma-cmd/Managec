@@ -209,6 +209,11 @@ function createBotInstance(token, instanceOwnerId, deps = {}) {
   const start = commands.start;
   commands.start = async (ctx, args) => {
     await start(ctx, args);
+    // the Mini App is signed with the main bot's token, so only the main bot offers it
+    const appUrl = isMainBot && process.env.RENDER_EXTERNAL_URL;
+    if (appUrl && ctx.chat.type === 'private' && !(args || '').trim()) {
+      await ctx.reply('Or open the app:', { reply_markup: { inline_keyboard: [[{ text: '📱 Open Mini App', web_app: { url: `${appUrl}/app` } }]] } });
+    }
     if (ctx.chat.type === 'private' && !(args || '').trim()) {
       await ctx.reply('Manage your groups:', { reply_markup: { inline_keyboard: [[{ text: '⚙️ Settings', callback_data: 'p|0|list', style: 'primary' }]] } });
     }
